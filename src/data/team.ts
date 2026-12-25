@@ -6,7 +6,13 @@ const aliases: Record<string, string[]> = {
   Nimadhya: ["nimandya", "nimandhya"],
 };
 
-const names = [...voters, "Devindra"].flatMap(voter =>
+const managers = {
+  Hiru: "Project Manager",
+  Sanduni: "HR Manager",
+} as const;
+
+// Keep Hirusha ahead of Hiru when both match at the same position.
+const names = [...voters, "Devindra", ...Object.keys(managers)].flatMap(voter =>
   [voter.toLowerCase(), ...(aliases[voter] ?? [])].map(alias => ({ voter, alias }))
 );
 
@@ -31,6 +37,7 @@ export function suggestedVoter(name: string) {
 }
 
 const roles: Partial<Record<string, Role>> = {
+  ...managers,
   Ravidu: "Software Engineer",
   Anjitha: "Associate Software Engineer",
   Miran: "Associate Software Engineer",
@@ -43,7 +50,8 @@ const roles: Partial<Record<string, Role>> = {
   Nimadhya: "Intern",
 } as const;
 
-type Role = "Software Engineer" | "Associate Software Engineer" | "Intern" | "Staff Member";
+type Role = "Software Engineer" | "Associate Software Engineer" | "Intern" | "Staff Member"
+  | (typeof managers)[keyof typeof managers];
 
 export function roleForName(name: string): Role {
   return roles[matchedName(name)] ?? "Staff Member";
@@ -55,7 +63,10 @@ export interface StaffMember {
   role: Role;
 }
 
-const directoryNames = ["Anjitha", "Achintha", "Ravidu", "Miran", "Hirusha", "Maleesha", "Tharushi", "Nimadhya", "Nimantha"];
+const directoryNames = [
+  "Anjitha", "Achintha", "Ravidu", "Miran", "Hirusha", "Maleesha", "Tharushi", "Nimadhya", "Nimantha",
+  ...Object.keys(managers),
+];
 export const staffMembers: StaffMember[] = directoryNames.map(name => ({
   // Keep the existing ornament ID when correcting the display spelling.
   id: name === "Nimadhya" ? "nimandya" : name.toLowerCase(),
