@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowRight, CalendarDays, Check, CircleCheck, FileText, Users, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, CircleCheck, FileText, Trash2, Users, X } from "lucide-react";
 import { partyDates, partyMonths, summarizeParty, voters } from "@/data/party";
 import { suggestedVoter } from "@/data/team";
 import { postCommunity, useCommunity } from "./Community";
@@ -20,7 +20,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   const [code, setCode] = useState("");
   const [forgotPin, setForgotPin] = useState(false);
   const resetPin = forgotPin || !!mine?.needsPin;
-  const creatingPin = !mine || resetPin;
+  const hasPin = (mine && !mine.needsPin) || store?.reservedNames?.includes(name);
+  const creatingPin = !hasPin || resetPin;
   function clearSecrets() {
     setPin("");
     setCode("");
@@ -55,16 +56,24 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
     setNote(null);
   }
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     if (!name.trim()) return setError("Select your name to save your availability.");
 
+    const deleting = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "delete";
+    if (deleting && (!mine || resetPin || !window.confirm(
+      "Delete the saved vote for " + name + "? Your dates and note will be removed from the poll. Keep your PIN to vote again."
+    ))) return;
     if (creatingPin && pin !== confirmation) return setError("The two PINs don’t match.");
     setBusy(true);
     setError("");
     try {
-      if (resetPin) {
+      if (deleting) {
+        await postCommunity({ type: "deletePartyVote", name, pin });
+        discardDraft();
+        setSaved("Vote deleted. Use the same PIN to vote again.");
+      } else if (resetPin) {
         await postCommunity({ type: "resetPartyPin", name, pin, code });
         discardDraft();
         setSaved("PIN updated. Your saved dates and note are unchanged.");
@@ -212,10 +221,10 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                     </label>}
                   </div>
                   <p className="mt-3 text-xs leading-5 text-[#f3dfa3]">
-                    {creatingPin ? "Choose a new PIN just for this poll. Keep it to edit your vote on any device."
-                      : "Your saved dates are shown above. Enter your PIN only if you want to change your vote."}
+                    {creatingPin ? "Choose a new PIN just for this poll. Keep it to update or delete your vote on any device."
+                      : mine ? "Enter your PIN to update or delete your vote." : "Use your existing PIN to vote again."}
                   </p>
-                  {mine && !mine.needsPin && store.pinRecoveryAvailable && <button type="button"
+                  {hasPin && store?.pinRecoveryAvailable && <button type="button"
                     className="mt-2 cursor-pointer text-sm text-[#f3dfa3] underline underline-offset-4"
                     onClick={() => { discardDraft(); setForgotPin(!resetPin); }}>
                     {resetPin ? "Use existing PIN" : "Forgot PIN?"}
@@ -224,8 +233,14 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
               )}
               <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note.</p>
               <button disabled={!store || busy || (resetPin && !store.pinRecoveryAvailable)} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
-                <CircleCheck size={17} />{busy ? "Saving…" : resetPin ? "Reset PIN" : mine ? "Update availability" : "Save availability"}
+                <CircleCheck size={17} />{busy ? "Saving…" : resetPin ? "Reset PIN" : mine ? "Update vote" : "Save availability"}
               </button>
+              {mine && !resetPin && (
+                <button type="submit" value="delete"
+                  className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-rose-300/30 text-sm font-medium text-rose-200 transition hover:bg-rose-400/10">
+                  <Trash2 size={16} /> Delete vote
+                </button>
+              )}
               {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
               <div role="status" className="mt-2 text-sm text-emerald-200">{saved}</div>
             </fieldset>
