@@ -66,7 +66,7 @@ export function VvhWrapped() {
   };
 
   return (
-    <section id="act-2" className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+    <section id="act-2" className="mx-auto max-w-6xl overflow-x-clip px-4 py-24 sm:px-6">
       <div className="mb-12 text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">
           2026 Retrospective
