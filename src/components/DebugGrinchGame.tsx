@@ -769,6 +769,16 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
             className={playing ? "block aspect-[5/3] h-auto w-full touch-none" : "absolute inset-0 h-full w-full"}
           />
 
+          {playing && (
+            <div aria-hidden="true" className="touch-none select-none border-t border-white/10 bg-white/5 py-4 text-center text-xs text-zinc-300 [@media(pointer:fine)]:hidden [@media(max-height:500px)]:hidden"
+              onPointerDown={e => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                handlePointerMove(e.clientX);
+              }}
+              onPointerMove={e => handlePointerMove(e.clientX)}>
+              ← Drag here to steer →
+            </div>
+          )}
           {!playing && (
             <div className="relative flex min-h-[20rem] flex-col items-center justify-center bg-[#08090C]/85 p-4 sm:min-h-[360px] sm:p-6 text-center backdrop-blur-md">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10">

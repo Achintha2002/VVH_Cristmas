@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { SceneLabel } from "./SceneLabel";
 import { SceneEffects, useSceneVisibility } from "./SceneEffects";
 import { useReducedMotion } from "framer-motion";
 import { Canvas } from "@react-three/fiber";
 import { Shape } from "three";
-import { Billboard, OrbitControls, Environment, Lightformer, Sparkles, Html } from "@react-three/drei";
+import { Billboard, OrbitControls, Environment, Lightformer, Sparkles } from "@react-three/drei";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Sparkles as SparklesIcon, Wine, Plus } from "lucide-react";
@@ -162,13 +163,7 @@ function TreeScene3D({
                 clearcoat={1}
               />
             </mesh>
-            {isSelected && (
-              <Html position={[0, 0.24, 0]} center occlude zIndexRange={[12, 0]} style={{ pointerEvents: "none" }}>
-                <div className="pointer-events-none whitespace-nowrap rounded-full border border-[#D4AF37]/60 bg-[#08090C]/90 px-2.5 py-0.5 font-mono text-[10px] text-[#F3E5AB]">
-                  {orn.author}
-                </div>
-              </Html>
-            )}
+            {isSelected && <SceneLabel text={orn.author} position={[0, 0.26, 0]} />}
           </group>
         );
       })}

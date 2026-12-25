@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import { SceneLabel } from "./SceneLabel";
 import { SceneEffects, useSceneVisibility } from "./SceneEffects";
 import { useReducedMotion } from "framer-motion";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, Environment, Lightformer, Float, Html } from "@react-three/drei";
+import { OrbitControls, Environment, Lightformer, Float } from "@react-three/drei";
 import * as THREE from "three";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Hand } from "lucide-react";
@@ -265,7 +266,7 @@ function GlobeScene({
               <mesh
                 onClick={(e) => {
                   e.stopPropagation();
-                  onSelectMember(member);
+                  if (e.delta <= 5) onSelectMember(member);
                 }}
               >
                 <sphereGeometry args={[isSelected ? 0.2 : 0.165, 32, 32]} />
@@ -278,19 +279,7 @@ function GlobeScene({
                   clearcoat={1}
                 />
               </mesh>
-              {isSelected && <Html position={[0, 0.4, 0]} center zIndexRange={[12, 0]}>
-                <button
-                  type="button"
-                  onClick={() => onSelectMember(member)}
-                  className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-md transition hover:scale-110 cursor-pointer ${
-                    isSelected
-                      ? "border-[#00F0FF] bg-[#00F0FF]/25 text-white"
-                      : "border-white/25 bg-[#07090E]/85 text-slate-100 hover:border-[#00F0FF]"
-                  }`}
-                >
-                  {member.initials}
-                </button>
-              </Html>}
+              {isSelected && <SceneLabel text={member.initials} position={[0, 0.4, 0]} />}
             </group>
           </Float>
         );
@@ -340,11 +329,7 @@ function GlobeScene({
           <meshStandardMaterial color="#00F0FF" emissive="#00F0FF" emissiveIntensity={1.1} />
         </mesh>
         {/* Engraved-Style Front Plaque */}
-        <Html position={[0, 0.06, 1.63]} center distanceFactor={6.5} occlude zIndexRange={[12, 0]}>
-          <div className="pointer-events-none whitespace-nowrap rounded-md border border-[#F59E0B]/60 bg-[#140E0A]/95 px-3 py-0.5 font-mono text-[10px] font-bold tracking-[0.18em] text-[#FBBF24] shadow-lg">
-            VVH SOLUTIONS • 2027
-          </div>
-        </Html>
+        <SceneLabel plaque text="VVH SOLUTIONS · 2027" position={[0, 0.06, 1.72]} />
       </group>
 
       <SceneEffects distance={7.75} bright={isShaking} />
@@ -434,7 +419,7 @@ export function SnowGlobe3D({ member }: { member?: StaffMember }) {
           <button
             type="button"
             onClick={triggerShake}
-            className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#08090C]/85 px-4 py-2 text-xs font-medium text-[#F3E5AB] backdrop-blur transition hover:border-[#F3E5AB] hover:bg-[#D4AF37]/15 active:scale-95 cursor-pointer"
+            className="absolute top-3 left-3 sm:top-auto sm:bottom-4 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#08090C]/85 px-4 py-2 text-xs font-medium text-[#F3E5AB] backdrop-blur transition hover:border-[#F3E5AB] hover:bg-[#D4AF37]/15 active:scale-95 cursor-pointer"
           >
             <Hand className="h-3.5 w-3.5 text-[#D4AF37]" />
             {isShaking ? "Swirling Snow" : "Shake Globe"}

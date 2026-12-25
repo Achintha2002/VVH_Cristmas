@@ -98,7 +98,7 @@ html:has(dialog[open], .vault-overlay) { overflow: hidden; }
   main :is(input, textarea, select) { scroll-margin-block: 1rem; }
   main input[type=range] { min-height: 36px; }
   main input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
-  main > section { padding-block: 3.5rem; }
+  main > section { padding-block: 2.75rem; }
   main > section:first-child { padding-block: 1.5rem; }
   main > section > .text-center:first-child { margin-bottom: 1.75rem; }
   main h1, main h2, main h3 { text-wrap: balance; }
@@ -106,9 +106,6 @@ html:has(dialog[open], .vault-overlay) { overflow: hidden; }
   main :is(h1,h2,h3,p,button) { overflow-wrap: anywhere; }
   main button svg { flex-shrink: 0; }
   .luxury-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  main .scene-window button { min-height: 0; }
-  main .scene-window > button { min-height: 44px; }
-  main .scene-window button:has(svg) { min-height: 44px; }
   footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
 }
 
@@ -120,7 +117,7 @@ html:has(dialog[open], .vault-overlay) { overflow: hidden; }
 
 @media (max-height: 500px) and (orientation: landscape) {
   .scene-window { height: clamp(210px, 70svh, 350px); }
-  .arcade-board { max-width: min(100%, calc((100svh - 80px) * 1.6667)); }
+  .arcade-board:has(canvas.touch-none) { max-width: min(100%, calc((100svh - 80px) * 1.6667)); }
   .luxury-canvas > header { position: relative; }
   html { scroll-padding-top: 0; }
 }

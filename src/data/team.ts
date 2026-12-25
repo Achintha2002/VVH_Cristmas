@@ -8,9 +8,11 @@ type Role = keyof typeof roles | "Staff Member";
 
 // Display labels only. A typed name is not an authenticated identity.
 export function roleForName(name: string): Role {
-  const first = name.trim().split(/\s+/)[0].toLowerCase();
-  for (const role of Object.keys(roles) as (keyof typeof roles)[]) {
-    if (roles[role].includes(first)) return role;
+  const parts = name.toLowerCase().split(/[\s.\-]+/);
+  for (const part of parts) {
+    for (const role of Object.keys(roles) as (keyof typeof roles)[]) {
+      if (roles[role].includes(part)) return role;
+    }
   }
   return "Staff Member";
 }

@@ -104,8 +104,8 @@ export function Navbar({ muted, onToggleMute, memberName }: NavbarProps) {
       <dialog ref={menu} aria-label="Christmas menu"
         onClick={event => { if (event.target === event.currentTarget) menu.current?.close(); }}
         className="m-auto max-h-[90dvh] w-[min(92vw,34rem)] max-w-none overflow-y-auto overscroll-contain rounded-3xl border border-[#d4af37]/35 bg-[#101319] text-white shadow-2xl backdrop:bg-black/75">
-        <div className="p-4">
-          <div className="mb-3 flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <div className="px-4 pb-4">
+          <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 border-b border-white/10 bg-[#101319] pt-3 pb-3">
             <div className="min-w-0">
               <p className="truncate font-serif text-2xl text-[#f3e5ab]">{memberName}</p>
               <p className="text-xs text-zinc-300">{memberName && roleForName(memberName)}</p>
