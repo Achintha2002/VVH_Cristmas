@@ -19,7 +19,7 @@ export function useVisitorName() {
 function Santa({ reduced }: { reduced: boolean }) {
   return (
     <motion.svg viewBox="0 0 420 360" aria-hidden="true"
-      className="mx-auto w-[min(95vw,56svh,530px)] drop-shadow-2xl"
+      className="mx-auto w-[min(88vw,48svh,530px)] drop-shadow-2xl"
       initial={reduced ? false : { y: "65%", scale: 0.15, rotate: -18, opacity: 0 }}
       animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
       transition={{ type: "spring", stiffness: 110, damping: 13 }}>
@@ -103,7 +103,7 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
   if (member && entered) return <VisitorName.Provider value={member}>{children}</VisitorName.Provider>;
 
   return (
-    <main className="relative isolate grid min-h-svh place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_44%,#194443_0%,#0a1a21_48%,#05090f_85%)] px-4 py-10 text-center">
+    <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_44%,#194443_0%,#0a1a21_48%,#05090f_85%)] px-4 py-5 text-center">
       <SnowOverlay intense={!!member} />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         {[0,1].map(layer => (
@@ -117,7 +117,7 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
         ))}
       </div>
       {member ? (
-        <motion.div role="status" className="relative w-full max-w-4xl"
+        <motion.div role="status" className="relative w-full min-w-0 max-w-4xl"
           animate={reduced ? {} : { opacity: [1,1,0], scale: [1,1,1.12] }}
           transition={{ duration: 3.55, times: [0,0.89,1] }}>
           {!reduced && Array.from({length: 22}, (_, i) => (
@@ -128,7 +128,7 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
           ))}
           <Santa reduced={!!reduced} />
           <motion.h1 initial={reduced ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.48 }} className="font-serif text-4xl font-semibold leading-tight text-white [overflow-wrap:anywhere] sm:text-6xl">
+            transition={{ delay: 0.48 }} className="font-serif text-[clamp(1.7rem,7vw,2.5rem)] font-semibold leading-tight text-white [overflow-wrap:anywhere] sm:text-[clamp(2rem,7svh,3.75rem)]">
             Merry Christmas, <span className="italic text-[#f3dfa3]">{member}!</span>
           </motion.h1>
           <motion.p initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
@@ -139,14 +139,14 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
           <button onClick={() => setEntered(true)} className="mx-auto mt-3 block cursor-pointer px-4 py-2 text-xs tracking-widest text-white/80 hover:text-white">Skip intro →</button>
         </motion.div>
       ) : (
-        <form onSubmit={join} className="relative z-40 w-full max-w-[490px] rounded-[2rem] border border-[#dfbf79]/40 bg-[#080f15]/80 px-7 py-10 shadow-2xl backdrop-blur-lg sm:px-14 sm:py-14">
+        <form onSubmit={join} className="relative z-40 w-full max-w-[490px] rounded-[2rem] border border-[#dfbf79]/40 bg-[#080f15]/80 px-5 py-7 shadow-2xl min-[375px]:px-7 min-[375px]:py-10 backdrop-blur-lg sm:px-14 sm:py-14">
           <Image src="/vvh-logo.png" alt="VVH Solutions" width={196} height={48} priority className="mx-auto h-12 w-48 object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_80%_85%_at_50%_50%,black_55%,transparent_80%)]" />
-          <div aria-hidden className="mx-auto my-7 flex items-center justify-center gap-4 text-[#e7c577]">
+          <div aria-hidden className="mx-auto my-5 sm:my-7 flex items-center justify-center gap-4 text-[#e7c577]">
             <span className="h-px w-16 bg-gradient-to-r from-transparent to-[#dfbf79]/60" /><Snowflake size={21} />
             <span className="h-px w-16 bg-gradient-to-l from-transparent to-[#dfbf79]/60" />
           </div>
-          <h1 className="font-serif text-5xl font-semibold leading-none text-white sm:text-6xl">Welcome to<br /><span className="italic text-[#f3dfa3]">Christmas</span></h1>
-          <label htmlFor="staff-name" className="mt-8 block text-sm font-medium text-zinc-100">What’s your name?</label>
+          <h1 className="font-serif text-[clamp(2.5rem,12vw,3rem)] font-semibold leading-none text-white sm:text-6xl">Welcome to<br /><span className="italic text-[#f3dfa3]">Christmas</span></h1>
+          <label htmlFor="staff-name" className="mt-6 block text-sm font-medium text-zinc-100">What’s your name?</label>
           <input id="staff-name" autoComplete="name" maxLength={32} required
             value={name} onChange={e => { setName(e.target.value); setError(""); }}
             aria-describedby="staff-notice" placeholder="Your first and last name"

@@ -3,11 +3,7 @@
 import { useState } from "react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 
-const chapters = [
-  ["act-1", "Invitation"], ["party", "Party date"], ["cards", "Christmas cards"], ["act-2", "Year in review"], ["act-3", "Snow globe"],
-  ["team-tree", "Team tree"], ["awards", "Awards & wishes"], ["fortune", "Fortune"],
-  ["virtual-gift", "Photo studio"], ["act-4", "Vault"],
-];
+import { chapters } from "@/data/chapters";
 
 export function ScrollProgress() {
   const { scrollYProgress, scrollY } = useScroll();
@@ -37,10 +33,6 @@ export function ScrollProgress() {
           </a>
         ))}
       </nav>
-      <a href={`#${chapters[(active + 1) % chapters.length][0]}`} aria-label="Go to next chapter"
-        className="fixed bottom-3 right-3 z-20 rounded-full border border-white/10 bg-black/70 px-3 py-1 font-mono text-[10px] text-[#F3E5AB] xl:hidden">
-        {String(active + 1).padStart(2, "0")} / {chapters.length}
-      </a>
     </>
   );
 }

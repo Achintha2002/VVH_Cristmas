@@ -40,13 +40,13 @@ function Countdown2027() {
   ];
 
   return (
-    <div className="inline-flex items-center divide-x divide-white/10 rounded-2xl border border-white/10 bg-black/40 px-2 py-3 backdrop-blur-md">
+    <div className="mx-auto grid w-full max-w-sm grid-cols-4 items-center divide-x divide-white/10 rounded-2xl border border-white/10 bg-black/40 py-3 backdrop-blur-md">
       {units.map((u) => (
-        <div key={u.label} className="flex min-w-[68px] flex-col items-center px-4 sm:min-w-[82px]">
+        <div key={u.label} className="flex min-w-0 flex-col items-center">
           <span className="font-serif text-3xl font-semibold tracking-tight text-[#F3E5AB] sm:text-4xl">
             {String(u.value).padStart(2, "0")}
           </span>
-          <span className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-500">
+          <span className="mt-0.5 font-mono text-[9px] uppercase tracking-wide text-zinc-400 sm:tracking-[0.2em]">
             {u.label}
           </span>
         </div>
@@ -78,19 +78,19 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
   return (
     <section
       id="act-1"
-      className="relative mx-auto flex min-h-[88vh] max-w-6xl flex-col items-center justify-center px-4 py-16 sm:px-6"
+      className="relative mx-auto flex min-h-[88svh] max-w-6xl flex-col items-center justify-center px-3 py-6 sm:px-6 sm:py-12"
     >
       <motion.div
         key="card"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="luxury-card gold-hairline relative w-full max-w-4xl overflow-hidden rounded-3xl p-8 sm:p-14"
+        className="luxury-card gold-hairline relative w-full max-w-4xl overflow-hidden rounded-3xl px-5 py-8 sm:p-8 lg:p-14"
       >
-        <div className="pointer-events-none absolute inset-4 rounded-2xl border border-[#D4AF37]/15" />
+        <div className="pointer-events-none absolute inset-2.5 sm:inset-4 rounded-2xl border border-[#D4AF37]/15" />
 
         <div className="relative z-10 text-center">
-          <div className="relative mx-auto mb-6 h-12 w-56 sm:h-14 sm:w-64">
+          <div className="relative mx-auto mb-4 h-12 w-48 sm:h-14 sm:w-64">
             <Image
               src="/vvh-logo.png"
               alt="VVH Solutions"
@@ -100,11 +100,11 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
             />
           </div>
 
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#D4AF37]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.3em] text-[#D4AF37]">
             Christmas 2026 &amp; New Year 2027
           </p>
 
-          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-white sm:text-6xl">
+          <h1 className="mt-3 font-serif text-[clamp(1.7rem,8.5vw,2.75rem)] leading-tight font-semibold tracking-tight text-white sm:text-6xl">
             Merry Christmas &amp;{" "}
             <span className="gold-gradient-text italic block sm:inline">
               Happy New Year 2027
@@ -131,7 +131,7 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
             )}
           </p>
 
-          <div className="my-9">
+          <div className="my-6 sm:my-9">
             <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-500">
               Time Remaining Until 2027
             </p>
@@ -139,8 +139,8 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
           </div>
 
           {/* Clean Architectural Info Grid */}
-          <div className="mt-8 grid gap-4 text-left sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
+          <div className="mt-6 grid gap-3 text-left md:grid-cols-3">
+            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 lg:p-5">
               <div className="mb-2.5 flex items-center gap-2 text-[#D4AF37]">
                 <Calendar className="h-4 w-4" />
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em]">
@@ -153,7 +153,7 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
+            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 lg:p-5">
               <div className="mb-2.5 flex items-center gap-2 text-[#D4AF37]">
                 <Compass className="h-4 w-4" />
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em]">
@@ -166,7 +166,7 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
+            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 lg:p-5">
               <div className="mb-2.5 flex items-center gap-2 text-[#D4AF37]">
                 <Sparkles className="h-4 w-4" />
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em]">
@@ -202,7 +202,7 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
             </div>
           </div>
 
-          <div className="mt-9 flex justify-center">
+          <div className="mt-6 flex justify-center">
             <a
               href="#party"
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-6 py-2.5 text-xs font-medium tracking-wide text-zinc-200 transition hover:border-[#D4AF37]/50 hover:text-[#F3E5AB]"
