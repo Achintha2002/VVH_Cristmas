@@ -1,4 +1,4 @@
-import type { StaffMember } from "@/data/team";
+import { staffMembers, type StaffMember } from "@/data/team";
 import { partyDates, type PartyReply } from "@/data/party";
 import { NextResponse, type NextRequest } from "next/server";
 import { promises as fs } from "fs";
@@ -23,7 +23,7 @@ export interface TreeOrnament {
   note: string;
   style: "gold" | "ruby" | "emerald" | "diamond";
   y: number; // Height along the tree, from 24 to 76
-  createdAt: string;
+  createdAt?: string;
 }
 
 export interface CommunityStore {
@@ -102,13 +102,25 @@ async function writeStore(store: StoredCommunity): Promise<void> {
 
 const pollCookie = "vvh-party-voter";
 
+function staffOrnaments(store: StoredCommunity): TreeOrnament[] {
+  const styles = ["gold", "ruby", "emerald", "diamond"] as const;
+  return staffMembers.map(({ id, name }, index) => {
+    // Reuse earlier customisations only for an exact staff name, never a guest or seed entry.
+    const previous = store.staff.find(s => s.name.toLowerCase() === id);
+    const saved = store.ornaments.find(o => o.id === id)
+      ?? store.ornaments.find(o => o.id === previous?.id);
+    return {
+      id, author: name, note: saved?.note ?? "", style: saved?.style ?? styles[index % styles.length],
+      y: 27 + (index * 19) % 49, createdAt: saved?.createdAt,
+    };
+  });
+}
+
 function snapshot(store: StoredCommunity, owner?: string): CommunityStore {
-  // Only staff-linked ornaments belong on the live tree. Leave old entries on disk.
-  const staffIds = new Set(store.staff.map(member => member.id));
   return {
-    staff: store.staff,
+    staff: staffMembers,
     wishes: store.wishes,
-    ornaments: store.ornaments.filter(o => staffIds.has(o.id)),
+    ornaments: staffOrnaments(store),
     rsvps: store.rsvps,
     cheers: store.cheers,
     availability: store.availability.map(({ name, dates, note, owner: voter }) => ({
@@ -137,31 +149,6 @@ export async function POST(req: NextRequest) {
 async function updateStore(body: Record<string, string>, owner?: string) {
   try {
     const store = await readStore();
-
-    if (body.type === "joinStaff") {
-      const name = typeof body.name === "string" ? body.name.normalize("NFC").trim().replace(/\s+/g, " ") : "";
-      if (!name || name.length > 32 || !/\p{L}/u.test(name)) {
-        return NextResponse.json({ error: "Enter a name with at least one letter and up to 32 characters." }, { status: 400 });
-      }
-      let member = store.staff.find(s => s.name.toLowerCase() === name.toLowerCase());
-      if (!member) {
-        member = { id: crypto.randomUUID(), name, role: "Staff Member" };
-        store.staff = [...store.staff, member];
-      }
-      if (!store.ornaments.some(o => o.id === member.id)) {
-        const ornament: TreeOrnament = {
-          id: member.id,
-          author: member.name,
-          note: "",
-          style: "gold",
-          y: 24 + ((store.staff.length * 19) % 53),
-          createdAt: new Date().toISOString(),
-        };
-        store.ornaments = [...store.ornaments, ornament];
-        await writeStore(store);
-      }
-      return NextResponse.json({ ok: true, store: snapshot(store, owner) });
-    }
 
     if (body.type === "partyDates") {
       const clean = (value: unknown) => typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
@@ -221,15 +208,18 @@ async function updateStore(body: Record<string, string>, owner?: string) {
     }
 
     if (body.type === "ornament") {
-      const member = store.staff.find(s => s.id === body.memberId);
-      if (!member || !store.ornaments.some(o => o.id === member.id)) {
-        return NextResponse.json({ error: "Enter your staff name first." }, { status: 400 });
+      const ornament = staffOrnaments(store).find(o => o.id === body.memberId);
+      if (!ornament) {
+        return NextResponse.json({ error: "Unknown staff ornament." }, { status: 400 });
       }
       const note = String(body.note || "").trim().slice(0, 100);
       const style = (["gold", "ruby", "emerald", "diamond"].includes(body.style)
         ? body.style
         : "gold") as TreeOrnament["style"];
-      store.ornaments = store.ornaments.map(o => o.id === member.id ? { ...o, note, style } : o);
+      store.ornaments = [
+        ...store.ornaments.filter(o => o.id !== ornament.id),
+        { ...ornament, note, style, createdAt: ornament.createdAt ?? new Date().toISOString() },
+      ];
       await writeStore(store);
       return NextResponse.json({ ok: true, store: snapshot(store, owner) });
     }

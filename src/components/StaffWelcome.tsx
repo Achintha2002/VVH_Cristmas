@@ -4,16 +4,14 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Snowflake } from "lucide-react";
 import Image from "next/image";
-import type { StaffMember } from "@/data/team";
 import { sound } from "@/lib/sound";
-import { postCommunity } from "./Community";
 import { SnowOverlay } from "./SnowOverlay";
 
-const Staff = createContext<StaffMember | null>(null);
+const VisitorName = createContext<string | null>(null);
 
-export function useStaffMember() {
-  const member = useContext(Staff);
-  if (!member) throw new Error("Staff entry required");
+export function useVisitorName() {
+  const member = useContext(VisitorName);
+  if (!member) throw new Error("Visitor name required");
   return member;
 }
 
@@ -77,8 +75,7 @@ function Santa({ reduced }: { reduced: boolean }) {
 export function StaffWelcome({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
   const [name, setName] = useState("");
-  const [member, setMember] = useState<StaffMember | null>(null);
-  const [pending, setPending] = useState(false);
+  const [member, setMember] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [entered, setEntered] = useState(false);
 
@@ -94,27 +91,15 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
     target?.scrollIntoView({ behavior: "instant" });
   }, [entered]);
 
-  async function join(event: React.FormEvent) {
+  function join(event: React.FormEvent) {
     event.preventDefault();
-    if (pending) return;
     const clean = name.normalize("NFC").trim().replace(/\s+/g, " ");
     if (!/\p{L}/u.test(clean)) return setError("Please enter your name.");
-    sound.playKey();
-    setPending(true);
-    setError("");
-    try {
-      const store = await postCommunity({ type: "joinStaff", name: clean });
-      const saved = store.staff.find(s => s.name.toLowerCase() === clean.toLowerCase());
-      if (!saved) throw new Error();
-      setMember(saved);
-      sound.playSnowChime();
-    } catch {
-      setError("We couldn’t save your name. Please try again.");
-      setPending(false);
-    }
+    setMember(clean);
+    sound.playSnowChime();
   }
 
-  if (member && entered) return <Staff.Provider value={member}>{children}</Staff.Provider>;
+  if (member && entered) return <VisitorName.Provider value={member}>{children}</VisitorName.Provider>;
 
   return (
     <main className="relative isolate grid min-h-svh place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_44%,#194443_0%,#0a1a21_48%,#05090f_85%)] px-4 py-10 text-center">
@@ -143,7 +128,7 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
           <Santa reduced={!!reduced} />
           <motion.h1 initial={reduced ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.48 }} className="font-serif text-4xl font-semibold leading-tight text-white [overflow-wrap:anywhere] sm:text-6xl">
-            Merry Christmas, <span className="italic text-[#f3dfa3]">{member.name}!</span>
+            Merry Christmas, <span className="italic text-[#f3dfa3]">{member}!</span>
           </motion.h1>
           <button onClick={() => setEntered(true)} className="mt-5 cursor-pointer px-4 py-2 text-xs tracking-widest text-white/80 hover:text-white">Skip intro →</button>
         </motion.div>
@@ -156,14 +141,14 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
           </div>
           <h1 className="font-serif text-5xl font-semibold leading-none text-white sm:text-6xl">Welcome to<br /><span className="italic text-[#f3dfa3]">Christmas</span></h1>
           <label htmlFor="staff-name" className="mt-8 block text-sm font-medium text-zinc-100">What’s your name?</label>
-          <input id="staff-name" autoComplete="name" maxLength={32} required disabled={pending}
+          <input id="staff-name" autoComplete="name" maxLength={32} required
             value={name} onChange={e => { setName(e.target.value); setError(""); }}
             aria-describedby="staff-notice" placeholder="Your first and last name"
             className="mt-3 w-full rounded-xl border border-white/20 bg-black/30 px-4 py-3.5 text-center text-base text-white outline-none placeholder:text-zinc-500 focus:border-[#f3dfa3]" />
-          <p id="staff-notice" className="mx-auto mt-3 max-w-72 text-xs leading-5 text-zinc-400">Your name will appear as a Staff Member on the team tree and in the snow globe for everyone with the link.</p>
+          <p id="staff-notice" className="mx-auto mt-3 max-w-72 text-xs leading-5 text-zinc-400">We’ll use your name for your greeting and to fill in forms. It won’t be added to the staff directory.</p>
           {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
-          <button disabled={pending || !name.trim()} className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-gradient-to-r from-[#f3dfa3] to-[#d9ac52] py-3.5 text-sm font-semibold text-[#241907] hover:brightness-110 disabled:cursor-default disabled:opacity-60">
-            {pending ? "Saving…" : "Enter celebration"} <ArrowRight size={17} />
+          <button disabled={!name.trim()} className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-gradient-to-r from-[#f3dfa3] to-[#d9ac52] py-3.5 text-sm font-semibold text-[#241907] hover:brightness-110 disabled:cursor-default disabled:opacity-60">
+            Enter celebration <ArrowRight size={17} />
           </button>
         </form>
       )}

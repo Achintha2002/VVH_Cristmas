@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useStaffMember } from "@/components/StaffWelcome";
+import { staffMembers } from "@/data/team";
+import { useVisitorName } from "@/components/StaffWelcome";
 import { CommunityProvider } from "@/components/Community";
 import { ChristmasCard } from "@/components/ChristmasCard";
 import { PartyPoll } from "@/components/PartyPoll";
@@ -19,8 +20,8 @@ import { DebugGrinchGame } from "@/components/DebugGrinchGame";
 import { sound } from "@/lib/sound";
 
 function HolidayExperience() {
-  const member = useStaffMember();
-  const memberName = member.name;
+  const memberName = useVisitorName();
+  const member = staffMembers.find(person => person.name.toLowerCase() === memberName.toLowerCase());
   const [muted, setMuted] = useState(() => sound.muted);
 
   useEffect(() => {

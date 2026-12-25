@@ -4,6 +4,10 @@ export interface StaffMember {
   role: "Staff Member";
 }
 
+export const staffMembers: StaffMember[] = [
+  "Ravidu", "Anjitha", "Miran", "Hirusha", "Achintha", "Maleesha", "Tharushi", "Nimandya",
+].map(name => ({ id: name.toLowerCase(), name, role: "Staff Member" }));
+
 const colors = ["#F8BC53", "#E95C79", "#4FD7A5", "#8BCBFF", "#C49BFF", "#FFA79B"];
 
 export function staffOrnament(member: StaffMember, index: number) {

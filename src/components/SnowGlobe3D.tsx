@@ -8,8 +8,7 @@ import { OrbitControls, Environment, Lightformer, Float, Html } from "@react-thr
 import * as THREE from "three";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Hand } from "lucide-react";
-import { staffOrnament, type StaffMember, type TeamMember } from "@/data/team";
-import { useCommunity } from "./Community";
+import { staffMembers, staffOrnament, type StaffMember, type TeamMember } from "@/data/team";
 import { sound } from "@/lib/sound";
 
 // Realistic swirling 3D snow particles constrained inside the glass dome
@@ -361,12 +360,11 @@ function GlobeScene({
   );
 }
 
-export function SnowGlobe3D({ member }: { member: StaffMember }) {
+export function SnowGlobe3D({ member }: { member?: StaffMember }) {
   const { ref, visible, ready } = useSceneVisibility();
   const [isShaking, setIsShaking] = useState(false);
-  const staff = useCommunity()?.staff;
-  const members = useMemo(() => (staff?.length ? staff : [member]).map(staffOrnament), [staff, member]);
-  const [selectedId, setSelectedId] = useState<string | null>(member.id);
+  const members = useMemo(() => staffMembers.map(staffOrnament), []);
+  const [selectedId, setSelectedId] = useState<string | null>(member?.id ?? members[0].id);
   const selectedMember = members.find(m => m.id === selectedId);
   const shakeRef = useRef(0);
 

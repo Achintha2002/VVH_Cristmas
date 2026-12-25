@@ -9,7 +9,7 @@ import { Billboard, OrbitControls, Environment, Lightformer, Sparkles, Html } fr
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Sparkles as SparklesIcon, Wine, Plus } from "lucide-react";
-import type { StaffMember } from "@/data/team";
+import { staffMembers, type StaffMember } from "@/data/team";
 import type { TreeOrnament } from "@/app/api/community/route";
 import { useCommunity, postCommunity } from "./Community";
 import { sound } from "@/lib/sound";
@@ -194,13 +194,13 @@ function TreeScene3D({
   );
 }
 
-export function TeamChristmasTree({ member }: { member: StaffMember }) {
+export function TeamChristmasTree({ member }: { member?: StaffMember }) {
   const { ref, visible, ready } = useSceneVisibility();
   const store = useCommunity();
   const ornaments = store?.ornaments ?? [];
   const cheers = store?.cheers ?? 12;
-  const own = ornaments.find(o => o.id === member.id);
-  const [selectedId, setSelectedId] = useState(member.id);
+  const own = ornaments.find(o => o.id === member?.id);
+  const [selectedId, setSelectedId] = useState(member?.id ?? staffMembers[0].id);
   const selected = ornaments.find(o => o.id === selectedId) ?? own;
   const [error, setError] = useState("");
   const [litUp, setLitUp] = useState(false);
@@ -217,8 +217,8 @@ export function TeamChristmasTree({ member }: { member: StaffMember }) {
     setSubmitting(true);
     setError("");
     try {
-      await postCommunity({ type: "ornament", memberId: member.id, note, style });
-      setSelectedId(member.id);
+      await postCommunity({ type: "ornament", memberId: own.id, note, style });
+      setSelectedId(own.id);
       sound.playCompileSuccess();
       setNote(null);
       setStyle(null);
@@ -274,7 +274,7 @@ export function TeamChristmasTree({ member }: { member: StaffMember }) {
           The Shared <span className="gold-gradient-text italic">3D Christmas Tree</span>
         </h2>
         <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-400">
-          Rotate the 3D tree, personalise your ornament with a 2027 note, and watch teammates&apos; ornaments appear live.
+          Rotate the tree and choose a staff ornament to read a holiday wish.
         </p>
       </div>
 
@@ -327,7 +327,7 @@ export function TeamChristmasTree({ member }: { member: StaffMember }) {
           <select aria-label="Read an ornament" value={selected?.id ?? ""}
             className="mt-4 max-w-full rounded-full border border-white/15 bg-[#101218] px-4 py-2 text-xs text-[#F3E5AB]"
             onChange={e => setSelectedId(e.target.value)}>
-            {ornaments.slice().reverse().map(o => <option key={o.id} value={o.id}>{o.author} · {o.style}</option>)}
+            {ornaments.map(o => <option key={o.id} value={o.id}>{o.author} · {o.style}</option>)}
           </select>
           {error && <p role="alert">{error}</p>}
           <AnimatePresence mode="wait">
@@ -352,65 +352,67 @@ export function TeamChristmasTree({ member }: { member: StaffMember }) {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleHangOrnament} className="luxury-card rounded-3xl p-6 space-y-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
-              Personalise Your Ornament
-            </p>
+          {member && (
+            <form onSubmit={handleHangOrnament} className="luxury-card rounded-3xl p-6 space-y-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
+                Personalise Your Ornament
+              </p>
 
-            <input
-              type="text"
-              value={member.name}
-              aria-label="Your staff name"
-              readOnly
-              placeholder="Your Name"
-              maxLength={32}
-              className="w-full rounded-xl border border-white/10 bg-black/45 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60"
-            />
+              <input
+                type="text"
+                value={member.name}
+                aria-label="Your staff name"
+                readOnly
+                placeholder="Your Name"
+                maxLength={32}
+                className="w-full rounded-xl border border-white/10 bg-black/45 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60"
+              />
 
-            <input
-              type="text"
-              disabled={submitting}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Short 2027 wish for the tree..."
-              maxLength={100}
-              className="w-full rounded-xl border border-white/10 bg-black/45 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60"
-            />
+              <input
+                type="text"
+                disabled={submitting}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Short 2027 wish for the tree..."
+                maxLength={100}
+                className="w-full rounded-xl border border-white/10 bg-black/45 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60"
+              />
 
-            <div className="flex flex-wrap gap-2">
-              {ORNAMENT_STYLES.map((s) => (
-                <button
-                  key={s.id}
-                  disabled={submitting}
-                  type="button"
-                  onClick={() => {
-                    sound.playKey();
-                    setStyle(s.id);
-                  }}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition cursor-pointer ${
-                    style === s.id
-                      ? "border-[#D4AF37]/70 bg-[#D4AF37]/15 text-[#F3E5AB]"
-                      : "border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: s.bg }}
-                  />
-                  {s.label}
-                </button>
-              ))}
-            </div>
+              <div className="flex flex-wrap gap-2">
+                {ORNAMENT_STYLES.map((s) => (
+                  <button
+                    key={s.id}
+                    disabled={submitting}
+                    type="button"
+                    onClick={() => {
+                      sound.playKey();
+                      setStyle(s.id);
+                    }}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition cursor-pointer ${
+                      style === s.id
+                        ? "border-[#D4AF37]/70 bg-[#D4AF37]/15 text-[#F3E5AB]"
+                        : "border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: s.bg }}
+                    />
+                    {s.label}
+                  </button>
+                ))}
+              </div>
 
-            <button
-              type="submit"
-              disabled={!own || submitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#D4AF37]/60 bg-[#D4AF37]/20 px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F3E5AB] transition hover:bg-[#D4AF37]/30 disabled:opacity-45 cursor-pointer"
-            >
-              <Plus className="h-4 w-4 text-[#D4AF37]" />
-              {submitting ? "Saving..." : "Save ornament"}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={!own || submitting}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#D4AF37]/60 bg-[#D4AF37]/20 px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F3E5AB] transition hover:bg-[#D4AF37]/30 disabled:opacity-45 cursor-pointer"
+              >
+                <Plus className="h-4 w-4 text-[#D4AF37]" />
+                {submitting ? "Saving..." : "Save ornament"}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </section>
