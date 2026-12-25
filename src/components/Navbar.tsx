@@ -21,10 +21,9 @@ interface NavbarProps {
 
 export function Navbar({ active, muted, onToggleMute, memberName }: NavbarProps) {
   const menu = useRef<HTMLDialogElement>(null);
-  const [celebrating, setCelebrating] = useState(false);
+  const [celebration, setCelebration] = useState(0);
   const triggerCelebration = () => {
-    if (celebrating) return;
-    setCelebrating(true);
+    setCelebration(current => current + 1);
     sound.playSnowChime();
   };
 
@@ -86,8 +85,8 @@ export function Navbar({ active, muted, onToggleMute, memberName }: NavbarProps)
           </button>
         </div>
       </div>
-      {celebrating && createPortal(
-        <Celebration memberName={memberName} onFinish={() => setCelebrating(false)} />,
+      {celebration > 0 && createPortal(
+        <Celebration key={celebration} memberName={memberName} onFinish={() => setCelebration(0)} />,
         document.body
       )}
       <dialog ref={menu} aria-label="Christmas menu"

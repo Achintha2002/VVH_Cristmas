@@ -105,6 +105,12 @@ export function Celebration({ memberName, onFinish }: { memberName: string | nul
     const burst = !reduced && foil.current ? confetti.create(foil.current, { resize: true }) : undefined;
     const timers = [0, 2150].map(delay => window.setTimeout(() => {
       if (!burst) return;
+      if (delay === 0) {
+        burst({
+          particleCount: 55, spread: 75, origin: { y: .15 },
+          colors: ["#F3E5AB", "#D4AF37", "#FFFFFF", "#94A3B8"],
+        });
+      }
       for (const x of [0, 1]) {
         burst({
           origin: { x, y: .78 }, angle: x ? 125 : 55, spread: 58,
@@ -125,7 +131,7 @@ export function Celebration({ memberName, onFinish }: { memberName: string | nul
 
   return (
     <motion.div role="status" className="pointer-events-none fixed inset-0 z-[80] grid place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_center,#041a1cf7,#040a14ce)]"
-      initial={false} animate={reduced ? {} : { opacity: [0, 1, 1, 0] }}
+      initial={reduced ? false : { opacity: 0 }} animate={reduced ? {} : { opacity: [0, 1, 1, 0] }}
       transition={{ duration: 4.35, times: [0, .08, .83, 1] }}>
       {!reduced && <canvas ref={sky} aria-hidden className="absolute inset-0 size-full" />}
       {!reduced && <canvas ref={foil} aria-hidden className="absolute inset-0 size-full" />}
