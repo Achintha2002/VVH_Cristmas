@@ -55,7 +55,7 @@ export interface StaffMember {
   role: Role;
 }
 
-const directoryNames = ["Anjitha", "Achintha", "Ravidu", "Miran", "Hirusha", "Maleesha", "Tharushi", "Nimadhya"];
+const directoryNames = ["Anjitha", "Achintha", "Ravidu", "Miran", "Hirusha", "Maleesha", "Tharushi", "Nimadhya", "Nimantha"];
 export const staffMembers: StaffMember[] = directoryNames.map(name => ({
   // Keep the existing ornament ID when correcting the display spelling.
   id: name === "Nimadhya" ? "nimandya" : name.toLowerCase(),
