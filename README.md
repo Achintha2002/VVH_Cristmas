@@ -46,3 +46,33 @@ node --env-file=.env.local scripts/community-backup.mjs seed data/community.json
 For recovery into a new database, update Vercel credentials and redeploy after
 checking the restored data. Keep the original POLL_CODES. A restored snapshot
 uses the PINs in effect at that time.
+
+### Scheduled local backup on macOS
+
+After the first production vote or wish, run `npm run backup:install` on the
+organiser's Mac. The first run creates a blank private configuration and stops.
+Open it with the following command.
+
+```sh
+open -e "$HOME/Library/Application Support/VVH Christmas Backup/.env.backup.local"
+```
+
+Fill in the production Upstash REST URL and **read-only** REST token. Use
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_READ_ONLY_TOKEN`. Never
+put a write token or voting codes in this file. Run `npm run backup:install`
+again. Installation requires a successful initial backup. It copies the script
+outside the repository, so pulling future changes does not modify the job.
+
+The login agent runs at 00:17, 06:17, 12:17 and 18:17 Mac local time. Keep the Mac
+logged in and online for backups. Check the newest file in
+`~/Library/Application Support/VVH Christmas Backup/data/` and check
+`errors.log` in its parent directory if snapshots stop. These local files contain
+names, notes and PIN hashes in plain JSON. They are readable only by the owner
+by default. Keep the Mac protected, use disk encryption, and periodically archive
+or remove old copies. No local copy expires automatically.
+
+Run `npm run backup:stop` to stop the schedule. This leaves the snapshots and
+configuration on disk. To recover, copy the chosen snapshot to a new file
+named `data/community.json.recovery` in this project. Follow the empty database
+seed instructions above with this filename and a new database's write credentials.
+Keep the original voting codes. Verify the restored report before switching Vercel.

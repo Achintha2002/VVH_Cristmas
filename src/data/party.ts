@@ -1,16 +1,6 @@
 import voters from "./voters.json";
 export { voters };
 
-// Suggest a voter from the greeting, but never use that guess as proof of identity.
-export function suggestedVoter(name: string) {
-  const aliases: Record<string, string> = { ravindu: "Ravidu", anji: "Anjitha", nimandhya: "Nimandya" };
-  for (const part of name.toLowerCase().split(/[^a-z]+/)) {
-    const match = voters.find(voter => voter.toLowerCase() === part || voter === aliases[part]);
-    if (match) return match;
-  }
-  return "";
-}
-
 export const partyMonths = [
   { key: "2026-12", label: "December 2026", start: 26, end: 31 },
   { key: "2027-01", label: "January 2027", start: 1, end: 31 },

@@ -1,26 +1,47 @@
-const roles = {
-  "Software Engineer": ["ravindu", "ravidu"],
-  "Associate Software Engineer": ["anji", "anjitha", "miran", "devindra", "nimantha"],
-  Intern: ["achintha", "hirusha", "maleesha", "tharushi", "nimandhya", "nimandya"],
+import voters from "./voters.json";
+
+const aliases: Record<string, string[]> = {
+  Ravidu: ["ravindu"],
+  Anjitha: ["anji"],
+  Nimandya: ["nimandhya"],
 };
 
-type Role = keyof typeof roles | "Staff Member";
+const names = voters.flatMap(voter =>
+  [voter.toLowerCase(), ...(aliases[voter] ?? [])].map(alias => ({ voter, alias }))
+);
 
-// Display labels only. A typed name is not an authenticated identity.
-export function roleForName(name: string): Role {
+// Match the earliest known name, even when it is joined to initials or a surname.
+export function suggestedVoter(name: string) {
   const normalized = name.normalize("NFKC").toLowerCase().replace(/\p{Cf}/gu, "");
   let first = Infinity;
-  let result: Role = "Staff Member";
-  for (const role of Object.keys(roles) as (keyof typeof roles)[]) {
-    for (const alias of roles[role]) {
-      const index = normalized.indexOf(alias);
-      if (index !== -1 && index < first) {
-        first = index;
-        result = role;
-      }
+  let result = "";
+  for (const { voter, alias } of names) {
+    const index = normalized.indexOf(alias);
+    if (index !== -1 && index < first) {
+      first = index;
+      result = voter;
     }
   }
   return result;
+}
+
+const roles: Partial<Record<string, Role>> = {
+  Ravidu: "Software Engineer",
+  Anjitha: "Associate Software Engineer",
+  Miran: "Associate Software Engineer",
+  Devindra: "Associate Software Engineer",
+  Nimantha: "Associate Software Engineer",
+  Achintha: "Intern",
+  Hirusha: "Intern",
+  Maleesha: "Intern",
+  Tharushi: "Intern",
+  Nimandya: "Intern",
+} as const;
+
+type Role = "Software Engineer" | "Associate Software Engineer" | "Intern" | "Staff Member";
+
+export function roleForName(name: string): Role {
+  return roles[suggestedVoter(name)] ?? "Staff Member";
 }
 
 export interface StaffMember {

@@ -149,7 +149,8 @@ async function updateStore(body: Record<string, string>) {
   const store = parseStore(original);
   const save = (action = body.type) => writeCommunity(original, JSON.stringify(store), action);
 
-  if (body.type === "partyDates") {
+  const resetPin = body.type === "resetPartyPin";
+  if (body.type === "partyDates" || resetPin) {
     const clean = (value: unknown) => typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
     const reject = (error: string) => NextResponse.json({ error }, { status: 400 });
     const name = clean(body.name);
@@ -158,6 +159,26 @@ async function updateStore(body: Record<string, string>) {
       return reject("Enter a six-digit voting PIN.");
     }
 
+    if (body.resetPin === "yes") return reject("Reopen the poll to reset your PIN separately.");
+    const previous = store.availability.find(v => v.name.toLowerCase() === name.toLowerCase());
+    const codes = pollCodes();
+    if (!codes) return NextResponse.json({ error: "Ask the organiser to configure voting codes." }, { status: 503 });
+    const settingPin = !previous?.credential || resetPin;
+    if (settingPin) {
+      const code = clean(body.code).toLowerCase();
+      if (!/^[a-f0-9]{20}$/.test(code) || !timingSafeEqual(Buffer.from(code), Buffer.from(codes[name]))) {
+        return NextResponse.json({ error: "Use the private code issued for this name." }, { status: 403 });
+      }
+    }
+    if (resetPin) {
+      if (!previous) return reject("No vote exists for this name.");
+      const salt = randomBytes(16).toString("hex");
+      const key = await deriveKey(body.pin, salt, 32) as Buffer;
+      previous.credential = { salt, hash: key.toString("hex") };
+      delete previous.attempts;
+      await save("partyDates");
+      return NextResponse.json({ ok: true, store: snapshot(store) });
+    }
     const dates: unknown = body.dates;
     if (!Array.isArray(dates) || dates.length > partyDates.length ||
         dates.some(id => !partyDates.some(date => date.id === id)) ||
@@ -166,16 +187,6 @@ async function updateStore(body: Record<string, string>) {
     }
     const note = clean(body.note);
     if (note.length > 160) return reject("Keep the note under 161 characters.");
-    const previous = store.availability.find(v => v.name.toLowerCase() === name.toLowerCase());
-    const codes = pollCodes();
-    if (!codes) return NextResponse.json({ error: "Ask the organiser to configure voting codes." }, { status: 503 });
-    const settingPin = !previous?.credential || body.resetPin === "yes";
-    if (settingPin) {
-      const code = clean(body.code).toLowerCase();
-      if (!/^[a-f0-9]{20}$/.test(code) || !timingSafeEqual(Buffer.from(code), Buffer.from(codes[name]))) {
-        return NextResponse.json({ error: "Use the private code issued for this name." }, { status: 403 });
-      }
-    }
     const now = Date.now();
     const attempts = previous?.attempts;
     if (!settingPin && attempts && attempts.until > now && attempts.count >= 5) {
