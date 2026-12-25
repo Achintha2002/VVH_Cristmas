@@ -3,15 +3,15 @@ import voters from "./voters.json";
 const aliases: Record<string, string[]> = {
   Ravidu: ["ravindu"],
   Anjitha: ["anji"],
-  Nimandya: ["nimandhya"],
+  Nimadhya: ["nimandya", "nimandhya"],
 };
 
-const names = voters.flatMap(voter =>
+const names = [...voters, "Devindra", "Nimantha"].flatMap(voter =>
   [voter.toLowerCase(), ...(aliases[voter] ?? [])].map(alias => ({ voter, alias }))
 );
 
 // Match the earliest known name, even when it is joined to initials or a surname.
-export function suggestedVoter(name: string) {
+function matchedName(name: string) {
   const normalized = name.normalize("NFKC").toLowerCase().replace(/\p{Cf}/gu, "");
   let first = Infinity;
   let result = "";
@@ -25,6 +25,11 @@ export function suggestedVoter(name: string) {
   return result;
 }
 
+export function suggestedVoter(name: string) {
+  const match = matchedName(name);
+  return voters.includes(match) ? match : "";
+}
+
 const roles: Partial<Record<string, Role>> = {
   Ravidu: "Software Engineer",
   Anjitha: "Associate Software Engineer",
@@ -35,13 +40,13 @@ const roles: Partial<Record<string, Role>> = {
   Hirusha: "Intern",
   Maleesha: "Intern",
   Tharushi: "Intern",
-  Nimandya: "Intern",
+  Nimadhya: "Intern",
 } as const;
 
 type Role = "Software Engineer" | "Associate Software Engineer" | "Intern" | "Staff Member";
 
 export function roleForName(name: string): Role {
-  return roles[suggestedVoter(name)] ?? "Staff Member";
+  return roles[matchedName(name)] ?? "Staff Member";
 }
 
 export interface StaffMember {
@@ -50,9 +55,12 @@ export interface StaffMember {
   role: Role;
 }
 
-export const staffMembers: StaffMember[] = [
-  "Ravidu", "Anjitha", "Miran", "Hirusha", "Achintha", "Maleesha", "Tharushi", "Nimandya",
-].map(name => ({ id: name.toLowerCase(), name, role: roleForName(name) }));
+export const staffMembers: StaffMember[] = voters.map(name => ({
+  // Keep the existing ornament ID when correcting the display spelling.
+  id: name === "Nimadhya" ? "nimandya" : name.toLowerCase(),
+  name,
+  role: roleForName(name),
+}));
 
 const colors = ["#F8BC53", "#E95C79", "#4FD7A5", "#8BCBFF", "#C49BFF", "#FFA79B"];
 

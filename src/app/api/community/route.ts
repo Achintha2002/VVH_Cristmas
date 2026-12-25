@@ -69,6 +69,10 @@ function parseStore(raw: string | null): StoredCommunity {
   if (raw === null) return { ...DEFAULT_STORE };
   const parsed = JSON.parse(raw) as StoredCommunity;
   if (!Array.isArray(parsed.availability)) throw new Error("Invalid vote storage");
+  // Keep existing votes and PIN ownership under the corrected spelling.
+  for (const owner of [...parsed.availability, ...(parsed.reservedPins ?? [])]) {
+    if (owner.name === "Nimandya") owner.name = "Nimadhya";
+  }
   return {
     ...DEFAULT_STORE,
     ...parsed,
@@ -79,6 +83,7 @@ function parseStore(raw: string | null): StoredCommunity {
 function pollCodes(): Record<string, string> | null {
   try {
     const codes = JSON.parse(process.env.POLL_CODES || "{}");
+    codes.Nimadhya ??= codes.Nimandya;
     const values = voters.map(name => codes[name]);
     if (new Set(values).size !== voters.length || values.some(code =>
       typeof code !== "string" || !/^[a-f0-9]{20}$/.test(code))) return null;
@@ -105,13 +110,13 @@ function staffOrnaments(store: StoredCommunity): TreeOrnament[] {
 function snapshot(store: StoredCommunity): CommunityStore {
   return {
     pinRecoveryAvailable: !!pollCodes(),
-    reservedNames: store.reservedPins?.map(owner => owner.name) ?? [],
+    reservedNames: store.reservedPins?.map(owner => owner.name).filter(name => voters.includes(name)) ?? [],
     staff: staffMembers,
     wishes: store.wishes,
     ornaments: staffOrnaments(store),
     rsvps: store.rsvps,
     cheers: store.cheers,
-    availability: store.availability.map(({ name, dates, note, credential }) => ({
+    availability: store.availability.filter(v => voters.includes(v.name)).map(({ name, dates, note, credential }) => ({
       name, dates, note, needsPin: !credential,
     })),
   };
