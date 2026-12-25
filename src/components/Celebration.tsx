@@ -129,7 +129,7 @@ export function Celebration({ memberName, onFinish }: { memberName: string | nul
       transition={{ duration: 4.35, times: [0, .08, .83, 1] }}>
       {!reduced && <canvas ref={sky} aria-hidden className="absolute inset-0 size-full" />}
       {!reduced && <canvas ref={foil} aria-hidden className="absolute inset-0 size-full" />}
-      <motion.div className="relative max-w-[92vw] text-center text-[#fff5d6] [text-shadow:0_2px_22px_#041112]"
+      <motion.div className="relative max-w-[96vw] bg-[radial-gradient(ellipse_at_center,#041a1cf2,transparent_72%)] px-4 py-6 text-center text-[#fff5d6] [text-shadow:0_2px_22px_#041112]"
         initial={reduced ? false : { opacity: 0, scale: .76, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: .35, duration: .55, ease: "easeOut" }}>
         <div className="flex items-center justify-center gap-3 font-mono text-xs uppercase tracking-[.25em] text-[#ffdf90]">
