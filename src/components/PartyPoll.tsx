@@ -4,7 +4,7 @@ import { useInView } from "framer-motion";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Check, CircleCheck, FileText, Trash2, Users, X } from "lucide-react";
-import { partyDates, partyMonths, summarizeParty, voters } from "@/data/party";
+import { partyDates, partyMonths, pollName, pollNameKey, summarizeParty, voters } from "@/data/party";
 import { suggestedVoter } from "@/data/team";
 import { postCommunity, useCommunity } from "./Community";
 
@@ -16,14 +16,19 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   const poll = useRef<HTMLDialogElement>(null);
   const store = useCommunity();
   const replies = store?.availability ?? [];
-  const [name, setName] = useState(() => suggestedVoter(memberName ?? ""));
-  const mine = replies.find(r => r.name === name);
+  const names = [...new Set([...voters, ...replies.map(r => r.name), ...(store?.reservedNames ?? [])])];
+  const [selection, setSelection] = useState(() => suggestedVoter(memberName ?? ""));
+  const [customName, setCustomName] = useState("");
+  const adding = selection === "+";
+  const name = adding ? pollName(customName) : selection;
+  const duplicate = adding && names.some(n => pollNameKey(n) === pollNameKey(name));
+  const mine = replies.find(r => r.name === selection);
   const [pin, setPin] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [code, setCode] = useState("");
   const [forgotPin, setForgotPin] = useState(false);
   const resetPin = forgotPin || !!mine?.needsPin;
-  const hasPin = (mine && !mine.needsPin) || store?.reservedNames?.includes(name);
+  const hasPin = (mine && !mine.needsPin) || store?.reservedNames?.includes(selection);
   const creatingPin = !hasPin || resetPin;
   function clearSecrets() {
     setPin("");
@@ -62,7 +67,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!name.trim()) return setError("Select your name to save your availability.");
+    if (!name) return setError("Select or enter your name.");
+    if (duplicate) return;
 
     const deleting = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "delete";
     if (deleting && (!mine || resetPin || !window.confirm(
@@ -83,10 +89,12 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
       } else {
         if (!dates) return setError("Choose a date or mark both months unavailable.");
         await postCommunity({
-          type: "partyDates", name, dates, note, pin,
+          type: "partyDates", name, dates, note, pin, newName: adding ? "yes" : "no",
           unavailable: dates.length ? "no" : "yes",
         });
         discardDraft();
+        setSelection(name);
+        setCustomName("");
         setSaved("Your availability is saved.");
       }
     } catch (e) {
@@ -139,19 +147,31 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 <CalendarDays size={21} className="text-[#e8cb79]" />Your availability
               </legend>
               <label className="mb-5 block text-sm text-white">Your name
-                <select required className={field + " cursor-pointer [color-scheme:dark]"} value={name}
+                <select required className={field + " cursor-pointer [color-scheme:dark]"} value={selection}
                   onChange={event => {
                     discardDraft();
-                    setName(event.target.value);
+                    setSelection(event.target.value);
+                    setCustomName("");
                   }}>
                   <option value="" disabled>Select your name</option>
-                  {voters.map(voter => (
+                  <option value="+">My name isn’t listed — add my name</option>
+                  {names.map(voter => (
                     <option key={voter} value={voter} className="bg-zinc-900">
                       {voter}{replies.some(r => r.name === voter) ? " · Voted" : ""}
                     </option>
                   ))}
                 </select>
               </label>
+              {adding && (
+                <label className="mb-5 block text-sm text-white">Enter your name
+                  <input required maxLength={40} autoComplete="name" placeholder="First and last name"
+                    className={field} value={customName} aria-invalid={duplicate}
+                    onChange={event => { change(); setCustomName(event.target.value); }} />
+                  {duplicate && <span role="alert" className="mt-2 block text-sm text-amber-200">
+                    This name is already listed. Select it above or add your surname.
+                  </span>}
+                </label>
+              )}
               {resetPin ? (
                 <p className="text-sm text-[#f3dfa3]">Only your PIN will change. Your saved dates and note will stay the same.</p>
               ) : (
@@ -206,7 +226,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 </>
               )}
               {store && resetPin && !store.pinRecoveryAvailable && <p role="alert" className="mt-4 text-sm text-amber-200">PIN recovery is unavailable. Please contact the organiser.</p>}
-              {store && name && (
+              {store && name && !duplicate && (
                 <div className="mt-5 rounded-2xl border border-[#e8cb79]/20 bg-[#e8cb79]/5 p-4">
                   {resetPin && store.pinRecoveryAvailable && <label className="mb-4 block text-sm text-white">Private code for {name}
                     <input type="password" required autoComplete="off" placeholder="Code from the organiser"
@@ -228,7 +248,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                     {creatingPin ? "Choose a new PIN just for this poll. Keep it to update or delete your vote on any device."
                       : mine ? "Enter your PIN to update or delete your vote." : "Use your existing PIN to vote again."}
                   </p>
-                  {hasPin && store?.pinRecoveryAvailable && <button type="button"
+                  {!voters.includes(name) && <p className="mt-2 text-xs text-zinc-300">Keep your PIN safe. Added names have no PIN reset code.</p>}
+                  {hasPin && voters.includes(name) && store?.pinRecoveryAvailable && <button type="button"
                     className="mt-2 cursor-pointer text-sm text-[#f3dfa3] underline underline-offset-4"
                     onClick={() => { discardDraft(); setForgotPin(!resetPin); }}>
                     {resetPin ? "Use existing PIN" : "Forgot PIN?"}
@@ -236,7 +257,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 </div>
               )}
               <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note.</p>
-              <button disabled={!store || busy || (resetPin && !store.pinRecoveryAvailable)} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
+              <button disabled={!store || busy || duplicate || (resetPin && !store.pinRecoveryAvailable)} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
                 <CircleCheck size={17} />{busy ? "Saving…" : resetPin ? "Reset PIN" : mine ? "Update vote" : "Save availability"}
               </button>
               {mine && !resetPin && (

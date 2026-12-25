@@ -1,6 +1,15 @@
 import voters from "./voters.json";
 export { voters };
 
+export function pollName(value: string) {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ");
+}
+
+export function pollNameKey(value: string) {
+  const key = pollName(value).replace(/\p{Cf}/gu, "").toLowerCase();
+  return key === "nimandya" ? "nimadhya" : key;
+}
+
 export const partyMonths = [
   { key: "2026-12", label: "December 2026", start: 26, end: 31 },
   { key: "2027-01", label: "January 2027", start: 1, end: 31 },

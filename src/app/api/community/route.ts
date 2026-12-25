@@ -1,5 +1,5 @@
 import { staffMembers, type StaffMember } from "@/data/team";
-import { partyDates, voters, type PartyReply } from "@/data/party";
+import { partyDates, pollName, pollNameKey, voters, type PartyReply } from "@/data/party";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { ConcurrentUpdate, readCommunity, writeCommunity } from "@/lib/communityStorage";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -42,6 +42,7 @@ export interface CommunityStore {
 
 type VoteOwner = {
   name: string;
+  joinedPoll?: boolean;
   credential?: { salt: string; hash: string };
   attempts?: { count: number; until: number };
 };
@@ -107,16 +108,21 @@ function staffOrnaments(store: StoredCommunity): TreeOrnament[] {
   });
 }
 
+// Keep previously excluded records private unless they joined through this poll.
+function listed(owner: VoteOwner) {
+  return owner.joinedPoll || voters.includes(owner.name);
+}
+
 function snapshot(store: StoredCommunity): CommunityStore {
   return {
     pinRecoveryAvailable: !!pollCodes(),
-    reservedNames: store.reservedPins?.map(owner => owner.name).filter(name => voters.includes(name)) ?? [],
+    reservedNames: store.reservedPins?.filter(listed).map(owner => owner.name) ?? [],
     staff: staffMembers,
     wishes: store.wishes,
     ornaments: staffOrnaments(store),
     rsvps: store.rsvps,
     cheers: store.cheers,
-    availability: store.availability.filter(v => voters.includes(v.name)).map(({ name, dates, note, credential }) => ({
+    availability: store.availability.filter(listed).map(({ name, dates, note, credential }) => ({
       name, dates, note, needsPin: !credential,
     })),
   };
@@ -165,18 +171,29 @@ async function updateStore(body: Record<string, string>) {
   if (body.type === "partyDates" || resetPin || deleting) {
     const clean = (value: unknown) => typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
     const reject = (error: string) => NextResponse.json({ error }, { status: 400 });
-    const name = clean(body.name);
-    if (!voters.includes(name)) return reject("Select a name from the staff list.");
+    const entered = pollName(clean(body.name));
+    if (entered.length > 40 || !/^\p{L}[\p{L}\p{M}\p{N} .’'\u200c\u200d-]*$/u.test(entered)) {
+      return reject("Enter a name starting with a letter, up to 40 characters.");
+    }
+    const nameKey = pollNameKey(entered);
+    const staffName = voters.find(v => pollNameKey(v) === nameKey);
+    const active = store.availability.find(v => pollNameKey(v.name) === nameKey);
+    const previous = active ?? store.reservedPins?.find(owner => pollNameKey(owner.name) === nameKey);
+    if (body.newName === "yes" && (staffName || previous)) {
+      return reject("That name is taken. Select it from the list or add your surname.");
+    }
+    if (previous && !listed(previous)) return reject("That name is taken. Add your surname.");
+    if (!staffName && !previous && body.newName !== "yes") return reject("Select or add your name.");
+    const name = staffName ?? previous?.name ?? entered;
     if (typeof body.pin !== "string" || !/^[0-9]{6}$/.test(body.pin)) {
       return reject("Enter a six-digit voting PIN.");
     }
 
     if (body.resetPin === "yes") return reject("Reopen the poll to reset your PIN separately.");
-    const active = store.availability.find(v => v.name.toLowerCase() === name.toLowerCase());
-    const previous = active ?? store.reservedPins?.find(owner => owner.name === name);
     if (deleting && !active?.credential) return reject("A saved vote with a PIN is required.");
     const settingPin = !previous?.credential || resetPin;
     if (resetPin || (previous && !previous.credential)) {
+      if (!staffName) return reject("PIN recovery is unavailable for added names.");
       const codes = pollCodes();
       if (!codes) return NextResponse.json({ error: "Ask the organiser to configure PIN recovery." }, { status: 503 });
       const code = clean(body.code).toLowerCase();
@@ -217,14 +234,14 @@ async function updateStore(body: Record<string, string>) {
     }
     if (deleting && active?.credential) {
       // Retain ownership without keeping the dates or note in the active poll.
-      store.reservedPins = [...(store.reservedPins ?? []), { name, credential: active.credential }];
+      store.reservedPins = [...(store.reservedPins ?? []), { name, joinedPoll: active.joinedPoll, credential: active.credential }];
       store.availability = store.availability.filter(v => v !== active);
       await save("partyDates");
       return NextResponse.json({ ok: true, store: snapshot(store) });
     }
     store.reservedPins = store.reservedPins?.filter(owner => owner.name !== name);
     const selected = partyDates.filter(d => dates.includes(d.id)).map(d => d.id);
-    const vote = { name, dates: selected, note, credential: { salt, hash: key.toString("hex") } };
+    const vote = { name, joinedPoll: !staffName, dates: selected, note, credential: { salt, hash: key.toString("hex") } };
     store.availability = active
       ? store.availability.map(v => v === active ? vote : v)
       : [...store.availability, vote];
