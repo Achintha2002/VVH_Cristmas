@@ -141,19 +141,19 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
           if (event.clientX < rect.left || event.clientX >= rect.right ||
               event.clientY < rect.top || event.clientY >= rect.bottom) dialog.close();
         }}
-        className="holiday-dialog m-auto max-h-[92dvh] w-[min(96vw,72rem)] max-w-none overflow-y-auto overscroll-contain scroll-pt-16 rounded-3xl border border-[#cfb576]/40 bg-[#0b1417] text-white backdrop:bg-black/80 backdrop:backdrop-blur-md">
+        className="holiday-dialog m-auto max-h-[96dvh] w-[min(96vw,72rem)] max-w-none overflow-y-auto overscroll-contain scroll-pt-16 rounded-3xl border border-[#cfb576]/40 bg-[#0b1417] text-white backdrop:bg-black/80 backdrop:backdrop-blur-md">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0b1417] px-4 py-2 sm:px-6">
           <h2 id="poll-heading" className="font-serif text-2xl text-[#f3dfa3]">Year-End Party Poll</h2>
           <button type="button" aria-label="Close poll" onClick={() => poll.current?.close()}
             className="grid size-11 cursor-pointer place-items-center rounded-full border border-white/15"><X size={18} /></button>
         </div>
         <div className="grid items-start gap-4 p-2 sm:p-4 lg:grid-cols-2">
-          <form className="luxury-card gold-hairline rounded-3xl bg-[radial-gradient(ellipse_at_top_left,#d4af3715,transparent_65%)] p-4 sm:p-5" onSubmit={submit}>
+          <form className="luxury-card min-w-0 gold-hairline rounded-3xl bg-[radial-gradient(ellipse_at_top_left,#d4af3715,transparent_65%)] p-4" onSubmit={submit}>
             <fieldset disabled={busy} className="min-w-0">
               <legend className="mb-3 flex items-center gap-3 font-serif text-2xl font-semibold text-white">
                 <CalendarDays size={21} className="text-[#e8cb79]" />Your availability
               </legend>
-              <label className="mb-3 block text-sm text-white">Your name
+              <label className="mb-3 block text-sm text-white lg:grid lg:grid-cols-[7rem_1fr] lg:items-center lg:gap-3 lg:[&>select]:mt-0">Your name
                 <select required className={field + " cursor-pointer [color-scheme:dark]"} value={selection}
                   onChange={event => {
                     discardDraft();
@@ -192,7 +192,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                       </button>
                     ))}
                   </div>
-                  <div className={fullMonth ? "grid grid-cols-7 gap-0.5 min-[375px]:gap-1 sm:gap-1" : "grid grid-cols-3 gap-2 sm:grid-cols-6"}>
+                  <div className={fullMonth ? "grid grid-cols-7 gap-0.5 min-[375px]:gap-1" : "grid grid-cols-3 gap-2 sm:grid-cols-6"}>
                     {fullMonth && ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(day => (
                       <span key={day} aria-hidden className="pb-1 text-center font-mono text-xs text-zinc-400">{day}</span>
                     ))}
@@ -226,7 +226,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                       onChange={e => { change(); setDates(e.target.checked ? [] : null); }} />
                     I’m unavailable in both months
                   </label>
-                  <label className="block text-sm text-white">Note or alternative date <span className="text-zinc-400">(optional)</span>
+                  <label className="block text-sm text-white lg:grid lg:grid-cols-[7rem_1fr] lg:items-center lg:gap-3 lg:[&>input]:mt-0">
+                    <span>Note or date <span className="text-zinc-400">(optional)</span></span>
                     <input maxLength={160} placeholder="I can join after 6 pm" className={field}
                       value={note} onChange={e => { change(); setNote(e.target.value); }} />
                   </label>
@@ -278,7 +279,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
             </fieldset>
           </form>
 
-          <div className="luxury-card min-w-0 rounded-3xl p-4 sm:p-5">
+          <div className="luxury-card min-w-0 rounded-3xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-serif text-2xl font-semibold text-white">Team availability</h3>
               <span className="flex items-center gap-2 text-xs text-zinc-300"><Users size={15} />{replies.length} {replies.length === 1 ? "response" : "responses"}</span>
