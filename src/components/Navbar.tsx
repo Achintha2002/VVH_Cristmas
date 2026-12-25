@@ -4,17 +4,21 @@ import { roleForName } from "@/data/team";
 import Image from "next/image";
 import { useRef } from "react";
 import { chapters } from "@/data/chapters";
-import { Menu, X, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Menu, X, Sparkles, Volume2, VolumeX, ChevronDown, Mail, CalendarDays, Images, ChartNoAxesColumn, Snowflake, TreePine, Trophy, Star, Camera, Gamepad2 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { sound } from "@/lib/sound";
 
+const icons = [Mail, CalendarDays, Images, ChartNoAxesColumn, Snowflake, TreePine, Trophy, Star, Camera, Gamepad2];
+const primary = ["Company wish", "Party date", "Cards", "2026 review", "Snow globe", "Team tree"];
+
 interface NavbarProps {
+  active: number;
   muted: boolean;
   onToggleMute: () => void;
   memberName: string | null;
 }
 
-export function Navbar({ muted, onToggleMute, memberName }: NavbarProps) {
+export function Navbar({ active, muted, onToggleMute, memberName }: NavbarProps) {
   const menu = useRef<HTMLDialogElement>(null);
   const triggerCelebration = () => {
     sound.playSnowChime();
@@ -27,10 +31,10 @@ export function Navbar({ muted, onToggleMute, memberName }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/[0.07] bg-[#08090C]/80 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 xl:py-3">
-        <a href="#act-1" className="flex items-center gap-3 group">
-          <div className="relative h-10 w-32 sm:w-44 xl:w-36 overflow-hidden">
+    <header className="sticky top-0 z-40 px-2 pt-2 sm:px-4 sm:pt-3">
+      <div className="mx-auto flex max-w-[88rem] items-center justify-between gap-1 rounded-full border border-[#ecd69c]/20 bg-[#0b1417]/90 py-1.5 pr-2 pl-3 shadow-[inset_0_1px_0_#ffffff0d,0_12px_40px_#0005] backdrop-blur-2xl sm:gap-3 sm:py-2 sm:pr-3 sm:pl-5">
+        <a href="#act-1" className="group flex min-w-0 items-center gap-3">
+          <div className="relative h-10 w-[min(38vw,9rem)] shrink-0 overflow-hidden">
             <Image
               src="/vvh-logo.png"
               alt="VVH Solutions"
@@ -40,72 +44,54 @@ export function Navbar({ muted, onToggleMute, memberName }: NavbarProps) {
             />
           </div>
           {memberName && (
-            <span className="hidden max-w-36 border-l border-[#D4AF37]/30 pl-3 md:block">
+            <span className="hidden min-w-0 max-w-36 border-l border-[#D4AF37]/30 pl-3 min-[860px]:block">
               <span className="block truncate text-xs font-semibold text-[#F3E5AB]">{memberName}</span>
-              <span className="block text-[10px] leading-tight text-zinc-300">{roleForName(memberName)}</span>
+              <span className="block truncate text-[10px] leading-tight text-zinc-300">{roleForName(memberName)}</span>
             </span>
           )}
         </a>
 
-        <nav className="hidden xl:flex items-center gap-2.5 whitespace-nowrap text-xs font-medium tracking-wide text-zinc-400">
-          <a href="#act-1" className="transition hover:text-[#F3E5AB]">
-            Invitation
-          </a>
-          <a href="#party" className="text-[#F3E5AB] hover:text-white">Party date</a>
-          <a href="#cards" className="text-[#F3E5AB] hover:text-white">Cards</a>
-          <a href="#act-2" className="transition hover:text-[#F3E5AB]">
-            2026 Review
-          </a>
-          <a href="#act-3" className="transition hover:text-[#F3E5AB]">
-            Snow-Globe
-          </a>
-          <a href="#team-tree" className="transition hover:text-[#F3E5AB]">
-            Team Tree
-          </a>
-          <a href="#awards" className="transition hover:text-[#F3E5AB]">
-            Honors
-          </a>
-          <a href="#virtual-gift" className="transition hover:text-[#F3E5AB]">
-            Virtual Gift
-          </a>
-          <a href="#act-4" className="transition hover:text-[#F3E5AB]">
-            Challenge
-          </a>
+        <nav aria-label="Main" className="hidden items-center gap-0.5 whitespace-nowrap text-xs font-medium sm:flex">
+          {primary.map((label, index) => (
+            <a key={label} href={`#${chapters[index][0]}`} aria-current={active === index ? "location" : undefined}
+              className={`${index > 2 ? "hidden xl:inline-flex" : "inline-flex"} items-center rounded-full border border-transparent px-3 py-2.5 text-zinc-300 transition hover:bg-white/5 hover:text-white aria-[current]:border-[#e2c478]/25 aria-[current]:bg-[#e2c478]/10 aria-[current]:text-[#ffe6a6]`}>
+              {label}
+            </a>
+          ))}
         </nav>
-
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          <a href="#party" className="hidden text-xs text-[#F3E5AB] sm:block xl:hidden">Party date</a>
-          <a href="#cards" className="hidden text-xs text-[#F3E5AB] sm:block xl:hidden">Cards</a>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             aria-label="Celebrate"
             onClick={triggerCelebration}
-            className="inline-flex size-11 items-center justify-center gap-1.5 rounded-full sm:w-auto sm:px-3 xl:h-9 border border-[#D4AF37]/35 bg-[#D4AF37]/10 py-1.5 text-xs font-medium text-[#F3E5AB] transition hover:bg-[#D4AF37]/20 active:scale-95 cursor-pointer"
+            className="inline-flex size-11 items-center justify-center gap-1.5 rounded-full lg:w-auto lg:px-4 bg-gradient-to-br from-[#fff0bf] to-[#dcb160] text-xs font-semibold text-[#322508] transition hover:brightness-110 active:scale-95 cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
-            <span className="hidden sm:inline">Celebrate</span>
+            <Sparkles className="size-4" />
+            <span className="hidden lg:inline">Celebrate</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? "Unmute sound effects" : "Mute sound effects"}
-            className="flex size-11 xl:size-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:border-white/25 hover:text-white cursor-pointer"
+            className="flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:border-white/25 hover:text-white cursor-pointer"
           >
             {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
-          <button type="button" aria-label="Open menu" aria-haspopup="dialog"
+          <button type="button" aria-label="Open menu" title="Explore all sections" aria-haspopup="dialog"
             onClick={() => menu.current?.showModal()}
-            className="grid size-11 place-items-center rounded-full border border-white/15 text-[#F3E5AB] xl:hidden">
-            <Menu size={20} />
+            className="flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-full border border-white/15 text-xs text-[#F3E5AB] hover:bg-white/10 xl:px-4">
+            <Menu className="xl:hidden" size={20} />
+            <span className="hidden xl:inline">{active >= primary.length ? chapters[active][1] : "Explore"}</span>
+            <ChevronDown className="hidden xl:block" size={14} />
           </button>
         </div>
       </div>
       <dialog ref={menu} aria-label="Christmas menu"
         onClick={event => { if (event.target === event.currentTarget) menu.current?.close(); }}
-        className="m-auto max-h-[90dvh] w-[min(92vw,34rem)] max-w-none overflow-y-auto overscroll-contain rounded-3xl border border-[#d4af37]/35 bg-[#101319] text-white shadow-2xl backdrop:bg-black/75">
+        className="holiday-dialog m-auto max-h-[90dvh] w-[min(92vw,34rem)] max-w-none overflow-y-auto overscroll-contain rounded-3xl border border-[#d4af37]/35 bg-[#0b171a] text-white shadow-2xl backdrop:bg-black/75">
         <div className="px-4 pb-4">
-          <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 border-b border-white/10 bg-[#101319] pt-3 pb-3">
+          <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 border-b border-white/10 bg-[#0b171a] pt-3 pb-3">
             <div className="min-w-0">
               <p className="truncate font-serif text-2xl text-[#f3e5ab]">{memberName}</p>
               <p className="text-xs text-zinc-300">{memberName && roleForName(memberName)}</p>
@@ -114,12 +100,15 @@ export function Navbar({ muted, onToggleMute, memberName }: NavbarProps) {
               className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15"><X size={18} /></button>
           </div>
           <nav aria-label="Sections" className="grid gap-1.5 min-[480px]:grid-cols-2">
-            {chapters.map(([id, label], i) => (
-              <a key={id} href={`#${id}`} onClick={() => menu.current?.close()}
-                className="flex min-h-11 items-center gap-3 rounded-xl bg-white/[0.035] px-4 text-sm active:bg-white/10">
-                <span className="font-mono text-xs text-[#d4af37]">{String(i + 1).padStart(2, "0")}</span>{label}
-              </a>
-            ))}
+            {chapters.map(([id, label], i) => {
+              const Icon = icons[i];
+              return (
+                <a key={id} href={`#${id}`} aria-current={active === i ? "location" : undefined} onClick={() => menu.current?.close()}
+                  className="flex min-h-12 items-center gap-3 rounded-xl border border-transparent bg-white/[0.035] px-4 text-sm hover:bg-white/10 aria-[current]:border-[#e2c478]/30 aria-[current]:bg-[#e2c478]/10 aria-[current]:text-[#ffe6a6]">
+                  <Icon size={17} className="text-[#e7ca87]" />{label}
+                </a>
+              );
+            })}
           </nav>
         </div>
       </dialog>

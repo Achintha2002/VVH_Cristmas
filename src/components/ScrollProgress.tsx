@@ -1,16 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 
 import { chapters } from "@/data/chapters";
 
-export function ScrollProgress() {
+export function ScrollProgress({ active, setActive }: { active: number; setActive: (index: number) => void }) {
   const { scrollYProgress, scrollY } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 180, damping: 28 });
   const y = useTransform(progress, [0, 1], ["-30vh", "30vh"]);
   const reduced = useReducedMotion();
-  const [active, setActive] = useState(0);
   useMotionValueEvent(scrollY, "change", () => {
     const index = chapters.findLastIndex(([id]) =>
       (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= innerHeight * 0.42

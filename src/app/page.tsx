@@ -9,7 +9,7 @@ import { PartyPoll } from "@/components/PartyPoll";
 import { Navbar } from "@/components/Navbar";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { SnowOverlay } from "@/components/SnowOverlay";
-import { InvitationCover } from "@/components/InvitationCover";
+import { CompanyWish } from "@/components/CompanyWish";
 import { VvhWrapped } from "@/components/VvhWrapped";
 import { SnowGlobe3D } from "@/components/SnowGlobe3D";
 import { TeamChristmasTree } from "@/components/TeamChristmasTree";
@@ -22,6 +22,7 @@ import { sound } from "@/lib/sound";
 function HolidayExperience() {
   const memberName = useVisitorName();
   const member = staffMembers.find(person => person.name.toLowerCase() === memberName.toLowerCase());
+  const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(() => sound.muted);
 
   useEffect(() => {
@@ -32,17 +33,18 @@ function HolidayExperience() {
 
   return (
     <div className="luxury-canvas relative min-h-screen">
-      <ScrollProgress />
+      <ScrollProgress active={active} setActive={setActive} />
       <SnowOverlay intense />
 
       <Navbar
+        active={active}
         muted={muted}
         onToggleMute={() => setMuted(current => !current)}
         memberName={memberName}
       />
 
       <main className="relative z-10">
-        <InvitationCover memberName={memberName} />
+        <CompanyWish memberName={memberName} />
         <PartyPoll memberName={memberName} />
         <ChristmasCard memberName={memberName} />
         <VvhWrapped />
