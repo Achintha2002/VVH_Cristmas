@@ -6,7 +6,7 @@ const aliases: Record<string, string[]> = {
   Nimadhya: ["nimandya", "nimandhya"],
 };
 
-const names = [...voters, "Devindra", "Nimantha"].flatMap(voter =>
+const names = [...voters, "Devindra"].flatMap(voter =>
   [voter.toLowerCase(), ...(aliases[voter] ?? [])].map(alias => ({ voter, alias }))
 );
 
@@ -55,7 +55,8 @@ export interface StaffMember {
   role: Role;
 }
 
-export const staffMembers: StaffMember[] = voters.map(name => ({
+const directoryNames = ["Anjitha", "Achintha", "Ravidu", "Miran", "Hirusha", "Maleesha", "Tharushi", "Nimadhya"];
+export const staffMembers: StaffMember[] = directoryNames.map(name => ({
   // Keep the existing ornament ID when correcting the display spelling.
   id: name === "Nimadhya" ? "nimandya" : name.toLowerCase(),
   name,
