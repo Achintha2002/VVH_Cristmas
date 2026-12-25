@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 const file = ".env.local";
 const names = JSON.parse(readFileSync("src/data/voters.json", "utf8"));
 const current = existsSync(file) ? readFileSync(file, "utf8") : "";
-if (/^\s*(?:export\s+)?POLL_CODES\s*=\s*\S/m.test(current)) {
+if (/^\s*(?:export\s+)?POLL_CODES[ \t]*=[ \t]*\S/m.test(current)) {
   console.log("Existing POLL_CODES kept in .env.local.");
 } else {
   const codes = Object.fromEntries(names.map(name => [name, randomBytes(10).toString("hex")]));

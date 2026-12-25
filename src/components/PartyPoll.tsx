@@ -16,9 +16,17 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   const mine = replies.find(r => r.name === name);
   const [pin, setPin] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const creatingPin = !mine || mine.needsPin;
+  const [code, setCode] = useState("");
+  const [resetPin, setResetPin] = useState(false);
+  const creatingPin = !mine || mine.needsPin || resetPin;
+  function clearSecrets() {
+    setPin("");
+    setCode("");
+    setConfirmation("");
+    setResetPin(false);
+  }
   const [draftNote, setNote] = useState<string | null>(null);
-  const [draftDates, setDates] = useState<string[] | null>(null);
+  const [draftDates, setDates] = useState<string[] | null>();
   const [monthKey, setMonthKey] = useState<string | null>(null);
   const activeMonth = monthKey ?? mine?.dates[0]?.slice(0, 7) ?? partyMonths[0].key;
   const calendar = partyDates.filter(d => d.month.key === activeMonth);
@@ -27,7 +35,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const note = draftNote ?? mine?.note ?? "";
-  const dates = draftDates ?? mine?.dates;
+  // Undefined follows the server, null is a deliberately cleared draft, [] means unavailable.
+  const dates = draftDates === undefined ? mine?.dates : draftDates;
   const { results, highest, leaders, unavailable } = summarizeParty(replies);
   const notes = replies.filter(r => r.note);
 
@@ -45,11 +54,10 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
     setBusy(true);
     setError("");
     try {
-      await postCommunity({ type: "partyDates", name, dates, note, pin, unavailable: dates.length ? "no" : "yes" });
-      setPin("");
-      setConfirmation("");
+      await postCommunity({ type: "partyDates", name, dates, note, pin, code: creatingPin ? code : "", resetPin: resetPin ? "yes" : "no", unavailable: dates.length ? "no" : "yes" });
+      clearSecrets();
       setNote(null);
-      setDates(null);
+      setDates(undefined);
       setSaved(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save. Please try again.");
@@ -80,7 +88,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
         </span>
         <span className="rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] px-6 py-3 text-sm font-semibold text-[#221a09]">Open poll</span>
       </button>
-      <dialog ref={poll} aria-labelledby="poll-heading"
+      <dialog ref={poll} onClose={clearSecrets} aria-labelledby="poll-heading"
         onClick={event => { if (event.target === event.currentTarget) poll.current?.close(); }}
         className="holiday-dialog m-auto max-h-[92dvh] w-[min(96vw,72rem)] max-w-none overflow-y-auto overscroll-contain rounded-3xl border border-[#cfb576]/40 bg-[#0b1417] text-white backdrop:bg-black/80 backdrop:backdrop-blur-md">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0b1417] px-4 py-2 sm:px-6">
@@ -99,9 +107,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                   onChange={event => {
                     change();
                     setName(event.target.value);
-                    setPin("");
-                    setConfirmation("");
-                    setDates(null);
+                    clearSecrets();
+                    setDates(undefined);
                     setMonthKey(null);
                     setNote(null);
                   }}>
@@ -160,10 +167,15 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 <input maxLength={160} placeholder="I can join after 6 pm" className={field}
                   value={note} onChange={e => { change(); setNote(e.target.value); }} />
               </label>
-              {store && name && (
+              {store && !store.votingReady && <p role="alert" className="mt-4 text-sm text-amber-200">Voting codes are not configured yet. Please contact the organiser.</p>}
+              {store?.votingReady && name && (
                 <div className="mt-5 rounded-2xl border border-[#e8cb79]/20 bg-[#e8cb79]/5 p-4">
+                  {creatingPin && <label className="mb-4 block text-sm text-white">Private code for {name}
+                    <input type="password" required autoComplete="off" placeholder="Code from the organiser"
+                      className={field} value={code} onChange={e => { change(); setCode(e.target.value.trim()); }} />
+                  </label>}
                   <div className={creatingPin ? "grid gap-3 sm:grid-cols-2" : ""}>
-                    <label className="text-sm text-white">{creatingPin ? "Create a voting PIN" : "Your voting PIN"}
+                    <label className="text-sm text-white">{resetPin ? "New voting PIN" : creatingPin ? "Create a voting PIN" : "Your voting PIN"}
                       <input type="password" inputMode="numeric" required pattern="[0-9]{6}" maxLength={6}
                         autoComplete="off" placeholder="6 digits" className={field} value={pin}
                         onChange={e => { change(); setPin(e.target.value.replace(/[^0-9]/g, "")); }} />
@@ -178,11 +190,16 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                     {creatingPin ? "Choose a new PIN just for this poll. Keep it to edit your vote on any device."
                       : "Your saved dates are shown above. Enter your PIN only if you want to change your vote."}
                   </p>
+                  {mine && !mine.needsPin && <button type="button"
+                    className="mt-2 cursor-pointer text-sm text-[#f3dfa3] underline underline-offset-4"
+                    onClick={() => { change(); clearSecrets(); setResetPin(!resetPin); }}>
+                    {resetPin ? "Use existing PIN" : "Forgot PIN?"}
+                  </button>}
                 </div>
               )}
               <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note.</p>
-              <button disabled={!store || busy} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
-                <CircleCheck size={17} />{busy ? "Saving…" : mine ? "Update availability" : "Save availability"}
+              <button disabled={!store?.votingReady || busy} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
+                <CircleCheck size={17} />{busy ? "Saving…" : resetPin ? "Reset PIN & save dates" : mine ? "Update availability" : "Save availability"}
               </button>
               {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
               <div role="status" className="mt-2 text-sm text-emerald-200">{saved && "Your availability is saved."}</div>

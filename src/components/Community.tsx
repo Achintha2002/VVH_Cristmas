@@ -23,6 +23,7 @@ export async function postCommunity(body: Record<string, string | string[]>): Pr
 
 export function CommunityProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<CommunityStore | null>(null);
+  const [offline, setOffline] = useState(false);
   useEffect(() => {
     let pending: AbortController | undefined;
     let timer: number;
@@ -35,7 +36,7 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       if (document.hidden) return;
       const controller = new AbortController();
       pending = controller;
-      let delay = 2500;
+      let delay = 15000;
       try {
         const response = await fetch("/api/community", {
           cache: "no-store",
@@ -43,16 +44,19 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
         });
         if (!response.ok) throw new Error();
         const snapshot = await response.json();
-        if (!controller.signal.aborted) setStore(snapshot);
+        if (!controller.signal.aborted) { setStore(snapshot); setOffline(false); }
       } catch {
-        delay = 8000;
+        if (!controller.signal.aborted) setOffline(true);
+        delay = 30000;
       } finally {
         if (!controller.signal.aborted) timer = window.setTimeout(refresh, delay);
       }
     };
     const saved = (event: Event) => {
       setStore((event as CustomEvent<CommunityStore>).detail);
-      void refresh();
+      setOffline(false);
+      cancel();
+      timer = window.setTimeout(refresh, 15000);
     };
     void refresh();
     document.addEventListener("visibilitychange", refresh);
@@ -63,5 +67,10 @@ export function CommunityProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("community-saved", saved);
     };
   }, []);
-  return <Community.Provider value={store}>{children}</Community.Provider>;
+  return <Community.Provider value={store}>
+    {offline && <p role="alert" className="bg-amber-100 p-3 text-center text-sm text-amber-950">
+      Team data is unavailable. Check your connection or contact the organiser. Retrying automatically.
+    </p>}
+    {children}
+  </Community.Provider>;
 }
