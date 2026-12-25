@@ -1,0 +1,180 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { CalendarDays, Check, CircleCheck, FileText, Users } from "lucide-react";
+import { partyDates, partyMonths, summarizeParty } from "@/data/party";
+import { postCommunity, useCommunity } from "./Community";
+
+const field = "mt-2 block w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-base text-white placeholder:text-zinc-500 focus:border-[#e8cb79] focus:outline-none sm:text-sm";
+
+export function PartyPoll({ memberName }: { memberName: string | null }) {
+  const store = useCommunity();
+  const replies = store?.availability ?? [];
+  const mine = replies.find(r => r.mine);
+  const [draftName, setName] = useState<string | null>(null);
+  const [draftNote, setNote] = useState<string | null>(null);
+  const [draftDates, setDates] = useState<string[] | null>(null);
+  const [monthKey, setMonthKey] = useState<string | null>(null);
+  const activeMonth = monthKey ?? mine?.dates[0]?.slice(0, 7) ?? partyMonths[0].key;
+  const calendar = partyDates.filter(d => d.month.key === activeMonth);
+  const fullMonth = calendar.length > 7;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const name = draftName ?? mine?.name ?? memberName?.slice(0, 32) ?? "";
+  const note = draftNote ?? mine?.note ?? "";
+  const dates = draftDates ?? mine?.dates;
+  const { results, highest, leaders, unavailable } = summarizeParty(replies);
+  const notes = replies.filter(r => r.note);
+
+  function change() {
+    setSaved(false);
+    setError("");
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    if (!name.trim()) return setError("Enter your name to save your availability.");
+    if (!dates) return setError("Choose a date or mark both months unavailable.");
+    setBusy(true);
+    setError("");
+    try {
+      await postCommunity({ type: "partyDates", name, dates, note, unavailable: dates.length ? "no" : "yes" });
+      setName(null);
+      setNote(null);
+      setDates(null);
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section id="party" aria-labelledby="party-title" className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+      <div className="mb-10 text-center">
+        <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">VVH Solutions · Dec 2026 – Jan 2027</p>
+        <h2 id="party-title" className="mt-3 font-serif text-4xl font-semibold text-white sm:text-6xl">
+          Our Year-End <span className="gold-gradient-text italic">Party</span>
+        </h2>
+        <p className="mt-3 text-sm text-zinc-300">When can you join us? Choose all the dates that work for you across both months.</p>
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <form className="luxury-card gold-hairline rounded-3xl bg-[radial-gradient(ellipse_at_top_left,#d4af3715,transparent_65%)] p-5 sm:p-8" onSubmit={submit}>
+          <fieldset disabled={busy} className="min-w-0">
+            <legend className="mb-5 flex items-center gap-3 font-serif text-2xl font-semibold text-white">
+              <CalendarDays size={21} className="text-[#e8cb79]" />Your availability
+            </legend>
+            <div role="group" aria-label="Month" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/25 p-1">
+              {partyMonths.map(month => (
+                <button type="button" key={month.key} aria-pressed={month.key === activeMonth}
+                  onClick={() => setMonthKey(month.key)}
+                  className="cursor-pointer rounded-xl px-1 py-3 text-xs font-semibold text-zinc-400 hover:text-white aria-pressed:bg-[#e8cb79]/15 aria-pressed:text-[#f3dfa3] sm:text-sm">
+                  {month.label}
+                </button>
+              ))}
+            </div>
+            <div className={fullMonth ? "grid grid-cols-7 gap-1 sm:gap-2" : "grid grid-cols-3 gap-2 sm:gap-3"}>
+              {fullMonth && ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(day => (
+                <span key={day} aria-hidden className="pb-1 text-center font-mono text-xs text-zinc-400">{day}</span>
+              ))}
+              {calendar.map(({ id, day, weekday, month, column }) => {
+                const selected = dates?.includes(id) ?? false;
+                return (
+                  <button type="button" key={id} aria-pressed={selected} aria-label={weekday + ", " + day + " " + month.label}
+                    style={fullMonth ? { gridColumnStart: column } : undefined}
+                    onClick={() => {
+                      change();
+                      const next = selected ? dates?.filter(d => d !== id) : [...(dates ?? []), id];
+                      setDates(next?.length ? next : null);
+                    }}
+                    className={`relative cursor-pointer ${fullMonth ? "rounded-lg py-2.5 text-sm sm:text-base" : "rounded-2xl py-4"} border border-white/10 bg-white/[0.025] text-zinc-300 transition-colors hover:border-[#d4af37]/70 aria-pressed:border-[#e7ca73] aria-pressed:bg-[#f3dfa3] aria-pressed:text-[#2b200b]`}>
+                    {fullMonth ? day : <>
+                    {selected && <Check size={14} className="absolute right-2 top-2" />}
+                    <span className="block font-mono text-[10px] uppercase tracking-widest">{weekday.slice(0, 3)}</span>
+                    <span className="mt-1 block font-serif text-4xl font-semibold leading-none">{day}</span>
+                    </>}
+                  </button>
+                );
+              })}
+            </div>
+            {!!dates?.length && (
+              <p className="mt-4 text-xs leading-5 text-[#f3dfa3]" aria-live="polite">
+                Selected · {partyDates.filter(d => dates.includes(d.id)).map(d => d.label).join(", ")}
+              </p>
+            )}
+            <label className="my-5 flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
+              <input type="checkbox" className="size-4 accent-[#e8cb79]" checked={dates?.length === 0}
+                onChange={e => { change(); setDates(e.target.checked ? [] : null); }} />
+              I’m unavailable in both months
+            </label>
+            <label className="block text-sm text-white">Your name
+              <input required maxLength={32} autoComplete="name" placeholder="First and last name" className={field}
+                value={name} onChange={e => { change(); setName(e.target.value); }} />
+            </label>
+            <label className="mt-4 block text-sm text-white">Note or alternative date <span className="text-zinc-400">(optional)</span>
+              <input maxLength={160} placeholder="I can join after 6 pm" className={field}
+                value={note} onChange={e => { change(); setNote(e.target.value); }} />
+            </label>
+            <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note. You can edit your response in this browser.</p>
+            <button disabled={!store || busy} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
+              <CircleCheck size={17} />{busy ? "Saving…" : mine ? "Update availability" : "Save availability"}
+            </button>
+            {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
+            <div role="status" className="mt-2 text-sm text-emerald-200">{saved && "Your availability is saved."}</div>
+          </fieldset>
+        </form>
+
+        <div className="luxury-card min-w-0 rounded-3xl p-5 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-2xl font-semibold text-white">Team availability</h3>
+            <span className="flex items-center gap-2 text-xs text-zinc-300"><Users size={15} />{replies.length} {replies.length === 1 ? "response" : "responses"}</span>
+          </div>
+          <div className="mt-5 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.055] px-5 py-4" aria-live="polite">
+            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-emerald-200">
+              <span className="size-1.5 rounded-full bg-emerald-300" />
+              {leaders.length > 1 ? "Tied for most available" : highest ? "Most available" : "Date pending"}
+            </p>
+            <p className="mt-1 font-serif text-2xl font-semibold text-white">
+              {!store ? "Loading responses…" : highest ? leaders.map(d => d.label).join(" · ") : replies.length ? "No matching dates yet" : "Be the first to respond"}
+            </p>
+            {!!highest && <p className="mt-1 text-xs text-zinc-300">{highest} of {replies.length} available · Awaiting confirmation</p>}
+          </div>
+          {!highest && <p className="mt-5 text-sm leading-6 text-zinc-400">Dates will appear here as people respond, along with the names of everyone who can join.</p>}
+          <ul className="mt-2 max-h-[30rem] overflow-y-auto divide-y divide-white/[0.07]">
+            {results.filter(d => d.people.length > 0).map(({ id, label, weekday, people }) => (
+              <li key={id} className="py-3">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-white">{weekday} <span className="ml-1 text-zinc-400">{label}</span></span>
+                  <span className="font-mono text-xs text-[#f3dfa3]">{people.length} / {replies.length}</span>
+                </div>
+                <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-gradient-to-r from-[#ba923c] to-[#f3e5ab] motion-safe:transition-[width]" style={{ width: (100 * people.length / (replies.length || 1)) + "%" }} />
+                </div>
+                {!!people.length && <p className="mt-2 text-xs text-zinc-300 [overflow-wrap:anywhere]">{people.join(" · ")}</p>}
+              </li>
+            ))}
+          </ul>
+          {!!unavailable.length && <p className="mt-2 text-sm text-zinc-400 [overflow-wrap:anywhere]">Unavailable · {unavailable.map(r => r.name).join(" · ")}</p>}
+          {!!notes.length && <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
+            <h4 className="text-sm font-semibold text-white">Team notes</h4>
+            {notes.map(r => <p key={r.name} className="text-sm text-zinc-300 [overflow-wrap:anywhere]"><span className="text-[#f3dfa3]">{r.name}</span> · {r.note}</p>)}
+          </div>}
+        </div>
+      </div>
+      <div className="luxury-card gold-hairline mt-6 flex flex-wrap items-center justify-between gap-5 rounded-3xl p-6 sm:px-8">
+        <div>
+          <h3 className="font-serif text-2xl font-semibold text-white">Party date report</h3>
+          <p className="mt-1 text-sm text-zinc-400">Review saved responses, compare dates and export a PDF or CSV.</p>
+        </div>
+        <Link href="/party-report" className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/50 bg-[#d4af37]/10 px-5 py-3 text-sm font-semibold text-[#f3e5ab] hover:bg-[#d4af37]/20">
+          <FileText size={17} /> View report
+        </Link>
+      </div>
+    </section>
+  );
+}
