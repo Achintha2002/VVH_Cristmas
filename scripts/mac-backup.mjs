@@ -45,6 +45,7 @@ if (process.argv[2] === "plist") {
   }
   chmodSync(credentials, 0o600);
   copyFileSync(new URL("./community-backup.mjs", import.meta.url), script);
+  copyFileSync(new URL("../supabase/prod-ca-2021.crt", import.meta.url), join(directory, "prod-ca-2021.crt"));
   cpSync(new URL("../node_modules/postgres/", import.meta.url), join(directory, "node_modules", "postgres"), { recursive: true });
   execFileSync(args[0], args.slice(1), { cwd: directory, stdio: "inherit", env: {} });
   mkdirSync(agents, { recursive: true });

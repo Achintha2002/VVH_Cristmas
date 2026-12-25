@@ -1,4 +1,4 @@
-import { promises as fs } from "node:fs";
+import { promises as fs, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 
@@ -12,7 +12,10 @@ function database() {
   if (!url) throw new Error("Supabase is not configured");
   return pool ??= postgres(url, {
     prepare: false, max: 1, idle_timeout: 15, connect_timeout: 8,
-    ssl: new URL(url).hostname === "127.0.0.1" ? false : "verify-full",
+    ssl: new URL(url).hostname === "127.0.0.1" ? false : {
+      ca: readFileSync(path.join(process.cwd(), "supabase", "prod-ca-2021.crt"), "utf8"),
+      rejectUnauthorized: true,
+    },
   });
 }
 

@@ -24,7 +24,10 @@ function validate(raw) {
 
 const sql = postgres(url, {
   prepare: false, max: 1, connect_timeout: 8,
-  ssl: new URL(url).hostname === "127.0.0.1" ? false : "verify-full",
+  ssl: new URL(url).hostname === "127.0.0.1" ? false : {
+    ca: readFileSync(new URL(scheduled ? "./prod-ca-2021.crt" : "../supabase/prod-ca-2021.crt", import.meta.url), "utf8"),
+    rejectUnauthorized: true,
+  },
 });
 try {
   if (scheduled || action === "export") {
