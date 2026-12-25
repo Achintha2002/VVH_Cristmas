@@ -11,10 +11,10 @@ const managers = {
   Sanduni: "HR Manager",
 } as const;
 
-// Keep Hirusha ahead of Hiru when both match at the same position.
-const names = [...voters, "Devindra", ...Object.keys(managers)].flatMap(voter =>
+// Prefer the longer name at the same position (Hirusha before Hiru).
+const names = [...voters, "Devindra"].flatMap(voter =>
   [voter.toLowerCase(), ...(aliases[voter] ?? [])].map(alias => ({ voter, alias }))
-);
+).sort((a, b) => b.alias.length - a.alias.length);
 
 // Match the earliest known name, even when it is joined to initials or a surname.
 function matchedName(name: string) {
