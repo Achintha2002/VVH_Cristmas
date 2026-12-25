@@ -22,7 +22,11 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  robots: { index: false, follow: false },
   title: "VVH Solutions | Season's Greetings & New Year 2027",
   description:
     "An exclusive Christmas & New Year 2027 interactive experience crafted for the VVH Solutions team.",
