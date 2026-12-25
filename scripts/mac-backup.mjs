@@ -1,6 +1,6 @@
 // Install only after a successful read from the organiser's production database.
 import { execFileSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -10,7 +10,7 @@ const domain = "gui/" + process.getuid();
 const directory = join(homedir(), "Library", "Application Support", "VVH Christmas Backup");
 const agents = join(homedir(), "Library", "LaunchAgents");
 const plist = join(agents, label + ".plist");
-const credentials = join(directory, ".env.backup.local");
+const credentials = join(directory, ".env.supabase-backup.local");
 const script = join(directory, "community-backup.mjs");
 const xml = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const args = [process.execPath, "--env-file=" + credentials, script, "snapshot"];
@@ -39,12 +39,13 @@ if (process.argv[2] === "plist") {
   if (existsSync(plist)) throw new Error("Run npm run backup:stop before reinstalling.");
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   if (!existsSync(credentials)) {
-    writeFileSync(credentials, "UPSTASH_REDIS_REST_URL=\nUPSTASH_REDIS_REST_READ_ONLY_TOKEN=\n", { flag: "wx", mode: 0o600 });
-    console.log("Add your production REST URL and read-only token here, then run the install command again:", credentials);
+    writeFileSync(credentials, "SUPABASE_BACKUP_URL=\n", { flag: "wx", mode: 0o600 });
+    console.log("Add your read-only Supabase transaction pooler URL here, then run the install command again:", credentials);
     process.exit(1);
   }
   chmodSync(credentials, 0o600);
   copyFileSync(new URL("./community-backup.mjs", import.meta.url), script);
+  cpSync(new URL("../node_modules/postgres/", import.meta.url), join(directory, "node_modules", "postgres"), { recursive: true });
   execFileSync(args[0], args.slice(1), { cwd: directory, stdio: "inherit", env: {} });
   mkdirSync(agents, { recursive: true });
   writeFileSync(plist, config, { flag: "wx", mode: 0o600 });

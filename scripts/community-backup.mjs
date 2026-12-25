@@ -1,32 +1,17 @@
-// Run on the organiser's machine. Never serve this file or its output over HTTP.
+// Run on the organiser's machine. Keep the snapshot and credentials private.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-const key = "vvh:{christmas-2026-production}:community";
+import postgres from "postgres";
+
 const [action, target, index] = process.argv.slice(2);
-const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const token = action === "snapshot"
-  ? process.env.UPSTASH_REDIS_REST_READ_ONLY_TOKEN
-  : process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-const file = action === "snapshot"
-  ? "data/community.json." + new Date().toISOString().replaceAll(":", "-")
-  : target;
-if (!url || !token) throw new Error("Set production Redis REST credentials in .env.local.");
+const scheduled = action === "snapshot";
+const url = scheduled ? process.env.SUPABASE_BACKUP_URL : process.env.SUPABASE_DATABASE_URL;
+const file = scheduled ? "data/community.json." + new Date().toISOString().replaceAll(":", "-") : target;
+if (!url) throw new Error(scheduled ? "Set SUPABASE_BACKUP_URL." : "Set SUPABASE_DATABASE_URL.");
 if (!file?.match(/^data\/community\.json[.a-zA-Z0-9_-]*$/)) {
   throw new Error("Use a private file such as data/community.json.backup1");
 }
-
-async function redis(...args) {
-  const endpoint = new URL(url);
-  if (endpoint.protocol !== "https:" && endpoint.hostname !== "127.0.0.1") {
-    throw new Error("Use the HTTPS Redis REST endpoint.");
-  }
-  const response = await fetch(endpoint, {
-    redirect: "error",
-    method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify(args), signal: AbortSignal.timeout(10000),
-  });
-  const data = await response.json();
-  if (!response.ok || data.error) throw new Error("Redis request failed");
-  return data.result;
+if (scheduled && new URL(url).username.split(".")[0] !== "vvh_christmas_backup") {
+  throw new Error("Use the read-only vvh_christmas_backup login.");
 }
 
 function validate(raw) {
@@ -37,21 +22,31 @@ function validate(raw) {
   return raw;
 }
 
-if (action === "snapshot") {
-  // The scheduled job has a dedicated read-only credential and no write token.
-  const raw = validate(await redis("GET", key));
-  mkdirSync("data", { recursive: true, mode: 0o700 });
-  writeFileSync(file, raw, { flag: "wx", mode: 0o600 });
-  console.log("Saved private snapshot to", file);
-} else if (action === "export") {
-  const raw = index === undefined ? await redis("GET", key) : await redis("LINDEX", key + ":history", index);
-  writeFileSync(file, validate(raw), { flag: "wx", mode: 0o600 });
-  console.log("Saved private snapshot to", file);
-} else if (action === "seed") {
-  const raw = validate(readFileSync(file, "utf8"));
-  const result = await redis("SET", key, raw, "NX");
-  if (!result) throw new Error("Production already contains data. No changes made.");
-  console.log("Initialised empty production storage.");
-} else {
-  throw new Error("Choose snapshot, export or seed.");
+const sql = postgres(url, {
+  prepare: false, max: 1, connect_timeout: 8,
+  ssl: new URL(url).hostname === "127.0.0.1" ? false : "verify-full",
+});
+try {
+  if (scheduled || action === "export") {
+    if (index !== undefined && !/^([0-9]|[12][0-9])$/.test(index)) throw new Error("Choose history index 0–29.");
+    const [row] = scheduled || index === undefined
+      ? await sql`select state::text as raw from vvh_private.production_backup`
+      : await sql`select state::text as raw from vvh_private.history
+          where scope = 'christmas-2026-production' order by id desc limit 1 offset ${Number(index)}`;
+    if (!row) throw new Error("No snapshot found. Save a production response first.");
+    mkdirSync("data", { recursive: true, mode: 0o700 });
+    writeFileSync(file, validate(row.raw), { flag: "wx", mode: 0o600 });
+    console.log("Saved private snapshot to", file);
+  } else if (action === "seed") {
+    const raw = validate(readFileSync(file, "utf8"));
+    const rows = await sql`insert into vvh_private.community (scope, state)
+      values ('christmas-2026-production', ${raw}::text::jsonb)
+      on conflict do nothing returning scope`;
+    if (!rows.length) throw new Error("Production already contains data. No changes made.");
+    console.log("Initialised empty production storage.");
+  } else {
+    throw new Error("Choose snapshot, export or seed.");
+  }
+} finally {
+  await sql.end();
 }
