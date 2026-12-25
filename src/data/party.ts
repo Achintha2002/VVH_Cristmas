@@ -1,6 +1,5 @@
-import { staffMembers } from "./team";
-
-export const voters = [...staffMembers.map(person => person.name), "Devindra", "Nimantha"];
+import voters from "./voters.json";
+export { voters };
 
 // Suggest a voter from the greeting, but never use that guess as proof of identity.
 export function suggestedVoter(name: string) {
