@@ -1,7 +1,7 @@
 "use client";
 
 import { roleForName } from "@/data/team";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Snowflake } from "lucide-react";
 import Image from "next/image";
@@ -80,11 +80,13 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState("");
   const [entered, setEntered] = useState(false);
 
-  useEffect(() => {
-    if (!entered) return;
-    const target = document.getElementById(location.hash.slice(1));
-    target?.scrollIntoView({ behavior: "instant" });
-  }, [entered]);
+  function enterSite() {
+    if (location.pathname === "/" && location.hash) {
+      window.history.replaceState(null, "", location.pathname + location.search);
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    setEntered(true);
+  }
 
   function join(event: React.FormEvent) {
     event.preventDefault();
@@ -128,7 +130,7 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
             className="mt-4 inline-flex rounded-full border border-[#e7c577]/40 bg-black/25 px-5 py-2 text-sm tracking-wide text-[#f3dfa3]">
             {roleForName(member)}
           </motion.p>
-          <button type="button" autoFocus onClick={() => setEntered(true)}
+          <button type="button" autoFocus onClick={enterSite}
             onKeyDown={event => { if (event.key === "Enter" && event.repeat) event.preventDefault(); }}
             className="relative mx-auto mt-5 flex cursor-pointer items-center justify-center gap-3 rounded-full bg-gradient-to-r from-[#f3dfa3] to-[#d9ac52] px-8 py-3 text-sm font-semibold text-[#241907] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f3dfa3]">
             Enter site <ArrowRight size={17} />
