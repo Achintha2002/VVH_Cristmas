@@ -180,3 +180,63 @@ button.winter-card:focus-visible {
 @keyframes poll-glow {
   50% { box-shadow: 0 0 0 4px #e8cb7926, 0 0 10px #e8cb79; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .party-prompt[data-visible="true"] {
+    --poll-cycle: 5.6s;
+  }
+
+  .party-prompt[data-visible="true"] .poll-sheen {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .party-prompt[data-visible="true"] .poll-sheen::before {
+    content: "";
+    display: block;
+    width: 48%;
+    height: 100%;
+    background: linear-gradient(110deg, transparent 20%, #ffdf8a21 48%, #fff2c53d 52%, transparent 76%);
+    animation: poll-sweep var(--poll-cycle) ease-in-out infinite;
+  }
+
+  .party-prompt[data-visible="true"] .poll-action::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid #ffe396;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: poll-ring var(--poll-cycle) ease-out infinite;
+  }
+
+  .party-prompt[data-visible="true"] .poll-action svg {
+    animation: poll-arrow var(--poll-cycle) ease-in-out infinite;
+  }
+
+  .party-prompt:is(:hover, :focus-visible) .poll-action {
+    transform: scale(1.04);
+    box-shadow: 0 0 22px #edc96a40;
+  }
+
+  .poll-action { transition: transform 220ms, box-shadow 220ms; }
+}
+
+@keyframes poll-sweep {
+  0% { transform: translateX(-100%); }
+  36%, 100% { transform: translateX(210%); }
+}
+
+@keyframes poll-ring {
+  0%, 23% { opacity: 0; transform: scale(1); }
+  25% { opacity: .8; }
+  47%, 100% { opacity: 0; transform: scale(1.16, 1.5); }
+}
+
+@keyframes poll-arrow {
+  0%, 25%, 36%, 47%, 100% { transform: translateX(0); }
+  31%, 41% { transform: translateX(5px); }
+}

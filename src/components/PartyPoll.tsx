@@ -1,5 +1,6 @@
 "use client";
 
+import { useInView } from "framer-motion";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Check, CircleCheck, FileText, Trash2, Users, X } from "lucide-react";
@@ -10,6 +11,8 @@ import { postCommunity, useCommunity } from "./Community";
 const field = "mt-2 block w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-base text-white placeholder:text-zinc-500 focus:border-[#e8cb79] focus:outline-none sm:text-sm";
 
 export function PartyPoll({ memberName }: { memberName: string | null }) {
+  const prompt = useRef<HTMLButtonElement>(null);
+  const visible = useInView(prompt, { amount: 0.55 });
   const poll = useRef<HTMLDialogElement>(null);
   const store = useCommunity();
   const replies = store?.availability ?? [];
@@ -103,8 +106,9 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
         <p className="mt-3 text-sm text-zinc-300">When can you join us? Choose all the dates that work for you across both months.</p>
       </div>
 
-      <button type="button" aria-haspopup="dialog" onClick={() => poll.current?.showModal()}
+      <button ref={prompt} data-visible={visible} type="button" aria-haspopup="dialog" onClick={() => poll.current?.showModal()}
         className="luxury-card party-prompt relative mx-auto flex w-full max-w-3xl cursor-pointer flex-col items-center gap-4 rounded-3xl px-6 pb-6 pt-8 transition sm:flex-row sm:gap-6 sm:text-left">
+        <span aria-hidden="true" className="poll-sheen" />
         <span className="absolute left-1/2 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#e8cb79]/50 bg-[#201d14] px-4 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#f3dfa3] sm:left-7 sm:translate-x-0">
           <span className="poll-dot" aria-hidden="true" />Voting open
         </span>
@@ -118,7 +122,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
             {highest > 0 && (leaders.length === 1 ? " · Most popular date — " + leaders[0].label : " · " + leaders.length + " dates tied")}
           </span>
         </span>
-        <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] px-6 py-3 text-sm font-semibold text-[#221a09]">Open poll <ArrowRight size={16} /></span>
+        <span className="poll-action relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] px-6 py-3 text-sm font-semibold text-[#221a09]">Open poll <ArrowRight size={16} /></span>
       </button>
       <dialog ref={poll} onClose={discardDraft} aria-labelledby="poll-heading"
         onClick={event => { if (event.target === event.currentTarget) poll.current?.close(); }}
