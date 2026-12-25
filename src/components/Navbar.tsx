@@ -2,10 +2,11 @@
 
 import { roleForName } from "@/data/team";
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { chapters } from "@/data/chapters";
 import { Menu, X, Sparkles, Volume2, VolumeX, ChevronDown, Mail, CalendarDays, Images, ChartNoAxesColumn, Snowflake, TreePine, Trophy, Star, Camera, Gamepad2 } from "lucide-react";
-import confetti from "canvas-confetti";
+import { createPortal } from "react-dom";
+import { Celebration } from "./Celebration";
 import { sound } from "@/lib/sound";
 
 const icons = [Mail, CalendarDays, Images, ChartNoAxesColumn, Snowflake, TreePine, Trophy, Star, Camera, Gamepad2];
@@ -20,14 +21,11 @@ interface NavbarProps {
 
 export function Navbar({ active, muted, onToggleMute, memberName }: NavbarProps) {
   const menu = useRef<HTMLDialogElement>(null);
+  const [celebrating, setCelebrating] = useState(false);
   const triggerCelebration = () => {
+    if (celebrating) return;
+    setCelebrating(true);
     sound.playSnowChime();
-    confetti({
-      particleCount: 55,
-      spread: 75,
-      origin: { y: 0.15 },
-      colors: ["#F3E5AB", "#D4AF37", "#FFFFFF", "#94A3B8"],
-    });
   };
 
   return (
@@ -87,6 +85,10 @@ export function Navbar({ active, muted, onToggleMute, memberName }: NavbarProps)
           </button>
         </div>
       </div>
+      {celebrating && createPortal(
+        <Celebration memberName={memberName} onFinish={() => setCelebrating(false)} />,
+        document.body
+      )}
       <dialog ref={menu} aria-label="Christmas menu"
         onClick={event => { if (event.target === event.currentTarget) menu.current?.close(); }}
         className="holiday-dialog m-auto max-h-[90dvh] w-[min(92vw,34rem)] max-w-none overflow-y-auto overscroll-contain rounded-3xl border border-[#d4af37]/35 bg-[#0b171a] text-white shadow-2xl backdrop:bg-black/75">
