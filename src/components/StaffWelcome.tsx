@@ -1,5 +1,6 @@
 "use client";
 
+import { roleForName } from "@/data/team";
 import { createContext, useContext, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Snowflake } from "lucide-react";
@@ -130,7 +131,12 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
             transition={{ delay: 0.48 }} className="font-serif text-4xl font-semibold leading-tight text-white [overflow-wrap:anywhere] sm:text-6xl">
             Merry Christmas, <span className="italic text-[#f3dfa3]">{member}!</span>
           </motion.h1>
-          <button onClick={() => setEntered(true)} className="mt-5 cursor-pointer px-4 py-2 text-xs tracking-widest text-white/80 hover:text-white">Skip intro →</button>
+          <motion.p initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.75, duration: 0.4 }}
+            className="mt-4 inline-flex rounded-full border border-[#e7c577]/40 bg-black/25 px-5 py-2 text-sm tracking-wide text-[#f3dfa3]">
+            {roleForName(member)}
+          </motion.p>
+          <button onClick={() => setEntered(true)} className="mx-auto mt-3 block cursor-pointer px-4 py-2 text-xs tracking-widest text-white/80 hover:text-white">Skip intro →</button>
         </motion.div>
       ) : (
         <form onSubmit={join} className="relative z-40 w-full max-w-[490px] rounded-[2rem] border border-[#dfbf79]/40 bg-[#080f15]/80 px-7 py-10 shadow-2xl backdrop-blur-lg sm:px-14 sm:py-14">

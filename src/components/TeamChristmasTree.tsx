@@ -9,7 +9,7 @@ import { Billboard, OrbitControls, Environment, Lightformer, Sparkles, Html } fr
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Sparkles as SparklesIcon, Wine, Plus } from "lucide-react";
-import { staffMembers, type StaffMember } from "@/data/team";
+import { roleForName, staffMembers, type StaffMember } from "@/data/team";
 import type { TreeOrnament } from "@/app/api/community/route";
 import { useCommunity, postCommunity } from "./Community";
 import { sound } from "@/lib/sound";
@@ -340,7 +340,7 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
                 className="luxury-card gold-hairline rounded-3xl p-6 [overflow-wrap:anywhere]"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
-                  Staff Member
+                  {roleForName(selected.author)}
                 </p>
                 <h3 className="mt-1 font-serif text-2xl font-semibold text-white">
                   {selected.author}

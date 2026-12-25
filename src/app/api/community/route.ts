@@ -42,29 +42,12 @@ type StoredCommunity = Omit<CommunityStore, "availability"> & {
   votes?: unknown[];
 };
 
+const WISH_LIMIT = 9;
+
 const DEFAULT_STORE: StoredCommunity = {
   staff: [],
   availability: [],
-  wishes: [
-    {
-      id: "seed-1",
-      author: "Achintha",
-      text: "2027 is our year to build defining software together.",
-      createdAt: "2026-12-25T00:00:00.000Z",
-    },
-    {
-      id: "seed-2",
-      author: "Nethmi",
-      text: "Wishing the VVH team a restful Christmas and an inspired New Year.",
-      createdAt: "2026-12-25T00:01:00.000Z",
-    },
-    {
-      id: "seed-3",
-      author: "Dilini",
-      text: "May our builds remain green and our 2027 releases effortless.",
-      createdAt: "2026-12-25T00:02:00.000Z",
-    },
-  ],
+  wishes: [],
   rsvps: [],
   ornaments: [],
   cheers: 12,
@@ -82,7 +65,9 @@ async function readStore(): Promise<StoredCommunity> {
       ideas: parsed.ideas,
       votes: parsed.votes,
       availability: Array.isArray(parsed.availability) ? parsed.availability : [],
-      wishes: Array.isArray(parsed.wishes) ? parsed.wishes : DEFAULT_STORE.wishes,
+      wishes: Array.isArray(parsed.wishes)
+        ? parsed.wishes.filter(wish => !wish.id.startsWith("seed-")).slice(0, WISH_LIMIT)
+        : [],
       rsvps: Array.isArray(parsed.rsvps) ? parsed.rsvps : [],
       ornaments: Array.isArray(parsed.ornaments) ? parsed.ornaments : DEFAULT_STORE.ornaments,
       cheers: typeof parsed.cheers === "number" ? parsed.cheers : DEFAULT_STORE.cheers,
@@ -191,7 +176,7 @@ async function updateStore(body: Record<string, string>, owner?: string) {
         text,
         createdAt: new Date().toISOString(),
       };
-      store.wishes = [entry, ...store.wishes].slice(0, 60);
+      store.wishes = [entry, ...store.wishes].slice(0, WISH_LIMIT);
       await writeStore(store);
       return NextResponse.json({ ok: true, store: snapshot(store, owner) });
     }

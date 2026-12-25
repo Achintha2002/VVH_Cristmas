@@ -1,12 +1,29 @@
+const roles = {
+  "Software Engineer": ["ravindu", "ravidu"],
+  "Associate Software Engineer": ["anji", "anjitha", "miran", "devindra", "nimantha"],
+  Intern: ["hirusha", "maleesha", "tharushi", "nimandhya", "nimandya"],
+};
+
+type Role = keyof typeof roles | "Staff Member";
+
+// Display labels only. A typed name is not an authenticated identity.
+export function roleForName(name: string): Role {
+  const first = name.trim().split(/\s+/)[0].toLowerCase();
+  for (const role of Object.keys(roles) as (keyof typeof roles)[]) {
+    if (roles[role].includes(first)) return role;
+  }
+  return "Staff Member";
+}
+
 export interface StaffMember {
   id: string;
   name: string;
-  role: "Staff Member";
+  role: Role;
 }
 
 export const staffMembers: StaffMember[] = [
   "Ravidu", "Anjitha", "Miran", "Hirusha", "Achintha", "Maleesha", "Tharushi", "Nimandya",
-].map(name => ({ id: name.toLowerCase(), name, role: "Staff Member" }));
+].map(name => ({ id: name.toLowerCase(), name, role: roleForName(name) }));
 
 const colors = ["#F8BC53", "#E95C79", "#4FD7A5", "#8BCBFF", "#C49BFF", "#FFA79B"];
 

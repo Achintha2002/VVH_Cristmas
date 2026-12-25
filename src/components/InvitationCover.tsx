@@ -1,5 +1,6 @@
 "use client";
 
+import { roleForName } from "@/data/team";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -109,6 +110,11 @@ export function InvitationCover({ memberName }: InvitationCoverProps) {
               Happy New Year 2027
             </span>
           </h1>
+          {memberName && (
+            <p className="mt-4 text-sm font-medium text-[#f3dfa3] [overflow-wrap:anywhere]">
+              {memberName} · {roleForName(memberName)}
+            </p>
+          )}
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
             {memberName ? (

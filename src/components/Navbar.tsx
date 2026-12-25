@@ -1,5 +1,6 @@
 "use client";
 
+import { roleForName } from "@/data/team";
 import Image from "next/image";
 import { Sparkles, Volume2, VolumeX } from "lucide-react";
 import confetti from "canvas-confetti";
@@ -36,8 +37,9 @@ export function Navbar({ muted, onToggleMute, memberName }: NavbarProps) {
             />
           </div>
           {memberName && (
-            <span className="hidden max-w-32 truncate md:block rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] tracking-wider uppercase text-[#F3E5AB]">
-              {memberName}
+            <span className="hidden max-w-40 border-l border-[#D4AF37]/30 pl-3 md:block">
+              <span className="block truncate text-xs font-semibold text-[#F3E5AB]">{memberName}</span>
+              <span className="block text-[10px] leading-tight text-zinc-300">{roleForName(memberName)}</span>
             </span>
           )}
         </a>

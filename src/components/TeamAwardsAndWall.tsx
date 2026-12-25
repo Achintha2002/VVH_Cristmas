@@ -1,5 +1,6 @@
 "use client";
 
+import { roleForName } from "@/data/team";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -121,7 +122,7 @@ export function TeamAwardsAndWall({ memberName }: { memberName: string }) {
               2027 Team Guestbook
             </h3>
             <p className="text-xs text-zinc-400">
-              Leave a note or New Year wish for the VVH Solutions crew.
+              Share a wish with the team. The latest 9 wishes appear here.
             </p>
           </div>
         </div>
@@ -159,11 +160,11 @@ export function TeamAwardsAndWall({ memberName }: { memberName: string }) {
               key={w.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5"
+              className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 [overflow-wrap:anywhere]"
             >
               <p className="text-sm italic leading-relaxed text-zinc-300">&ldquo;{w.text}&rdquo;</p>
               <p className="mt-3 font-mono text-[11px] uppercase tracking-wider text-[#D4AF37]">
-                — {w.author}
+                — {w.author} · {roleForName(w.author)}
               </p>
             </motion.div>
           ))}
