@@ -9,7 +9,7 @@ import { cleanName, nameKeyFor } from "@/data/names";
 import { suggestedVoter } from "@/data/team";
 import { postCommunity, useCommunity } from "./Community";
 
-const field = "mt-2 block w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-base text-white placeholder:text-zinc-500 focus:border-[#e8cb79] focus:outline-none sm:text-sm";
+const field = "mt-1 block w-full min-w-0 rounded-xl border border-white/15 bg-black/25 px-3 py-2 text-base text-white placeholder:text-zinc-500 focus:border-[#e8cb79] focus:outline-none sm:text-sm";
 
 export function PartyPoll({ memberName }: { memberName: string | null }) {
   const prompt = useRef<HTMLButtonElement>(null);
@@ -134,20 +134,26 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
         <span className="poll-action relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] px-6 py-3 text-sm font-semibold text-[#221a09]">Open poll <ArrowRight size={16} /></span>
       </button>
       <dialog ref={poll} onClose={discardDraft} aria-labelledby="poll-heading"
-        onClick={event => { if (event.target === event.currentTarget) poll.current?.close(); }}
-        className="holiday-dialog m-auto max-h-[92dvh] w-[min(96vw,72rem)] max-w-none overflow-y-auto overscroll-contain rounded-3xl border border-[#cfb576]/40 bg-[#0b1417] text-white backdrop:bg-black/80 backdrop:backdrop-blur-md">
+        onClick={event => {
+          const dialog = event.currentTarget;
+          if (event.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX >= rect.right ||
+              event.clientY < rect.top || event.clientY >= rect.bottom) dialog.close();
+        }}
+        className="holiday-dialog m-auto max-h-[92dvh] w-[min(96vw,72rem)] max-w-none overflow-y-auto overscroll-contain scroll-pt-16 rounded-3xl border border-[#cfb576]/40 bg-[#0b1417] text-white backdrop:bg-black/80 backdrop:backdrop-blur-md">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0b1417] px-4 py-2 sm:px-6">
           <h2 id="poll-heading" className="font-serif text-2xl text-[#f3dfa3]">Year-End Party Poll</h2>
           <button type="button" aria-label="Close poll" onClick={() => poll.current?.close()}
             className="grid size-11 cursor-pointer place-items-center rounded-full border border-white/15"><X size={18} /></button>
         </div>
-        <div className="grid items-start gap-4 p-2 sm:p-6 lg:grid-cols-2">
-          <form className="luxury-card gold-hairline rounded-3xl bg-[radial-gradient(ellipse_at_top_left,#d4af3715,transparent_65%)] p-4 sm:p-8" onSubmit={submit}>
+        <div className="grid items-start gap-4 p-2 sm:p-4 lg:grid-cols-2">
+          <form className="luxury-card gold-hairline rounded-3xl bg-[radial-gradient(ellipse_at_top_left,#d4af3715,transparent_65%)] p-4 sm:p-5" onSubmit={submit}>
             <fieldset disabled={busy} className="min-w-0">
-              <legend className="mb-5 flex items-center gap-3 font-serif text-2xl font-semibold text-white">
+              <legend className="mb-3 flex items-center gap-3 font-serif text-2xl font-semibold text-white">
                 <CalendarDays size={21} className="text-[#e8cb79]" />Your availability
               </legend>
-              <label className="mb-5 block text-sm text-white">Your name
+              <label className="mb-3 block text-sm text-white">Your name
                 <select required className={field + " cursor-pointer [color-scheme:dark]"} value={selection}
                   onChange={event => {
                     discardDraft();
@@ -164,7 +170,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 </select>
               </label>
               {adding && (
-                <label className="mb-5 block text-sm text-white">Enter your name
+                <label className="mb-3 block text-sm text-white">Enter your name
                   <input required maxLength={40} autoComplete="name" placeholder="First and last name"
                     className={field} value={customName} aria-invalid={duplicate}
                     onChange={event => { change(); setCustomName(event.target.value); }} />
@@ -177,16 +183,16 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 <p className="text-sm text-[#f3dfa3]">Only your PIN will change. Your saved dates and note will stay the same.</p>
               ) : (
                 <>
-                  <div role="group" aria-label="Month" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/25 p-1">
+                  <div role="group" aria-label="Month" className="mb-2 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/25 p-1">
                     {partyMonths.map(month => (
                       <button type="button" key={month.key} aria-pressed={month.key === activeMonth}
                         onClick={() => setMonthKey(month.key)}
-                        className="cursor-pointer rounded-xl px-1 py-3 text-xs font-semibold text-zinc-400 hover:text-white aria-pressed:bg-[#e8cb79]/15 aria-pressed:text-[#f3dfa3] sm:text-sm">
+                        className="cursor-pointer rounded-xl px-1 py-2 text-xs font-semibold text-zinc-400 hover:text-white aria-pressed:bg-[#e8cb79]/15 aria-pressed:text-[#f3dfa3] sm:text-sm">
                         {month.label}
                       </button>
                     ))}
                   </div>
-                  <div className={fullMonth ? "grid grid-cols-7 gap-0.5 min-[375px]:gap-1 sm:gap-2" : "grid grid-cols-3 gap-2 sm:gap-3"}>
+                  <div className={fullMonth ? "grid grid-cols-7 gap-0.5 min-[375px]:gap-1 sm:gap-1" : "grid grid-cols-3 gap-2 sm:grid-cols-6"}>
                     {fullMonth && ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(day => (
                       <span key={day} aria-hidden className="pb-1 text-center font-mono text-xs text-zinc-400">{day}</span>
                     ))}
@@ -200,27 +206,27 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                             const next = selected ? dates?.filter(d => d !== id) : [...(dates ?? []), id];
                             setDates(next?.length ? next : null);
                           }}
-                          className={`relative cursor-pointer ${fullMonth ? "rounded-lg py-2.5 text-sm sm:text-base" : "rounded-2xl py-4"} border border-white/10 bg-white/[0.025] text-zinc-300 transition-colors hover:border-[#d4af37]/70 aria-pressed:border-[#e7ca73] aria-pressed:bg-[#f3dfa3] aria-pressed:text-[#2b200b]`}>
+                          className={`relative cursor-pointer ${fullMonth ? "rounded-lg py-2 text-sm lg:py-1" : "rounded-xl py-2"} border border-white/10 bg-white/[0.025] text-zinc-300 transition-colors hover:border-[#d4af37]/70 aria-pressed:border-[#e7ca73] aria-pressed:bg-[#f3dfa3] aria-pressed:text-[#2b200b]`}>
                           {fullMonth ? day : <>
-                          {selected && <Check size={14} className="absolute right-2 top-2" />}
+                          {selected && <Check size={14} className="absolute right-1 top-1 sm:hidden" />}
                           <span className="block font-mono text-[10px] uppercase tracking-widest">{weekday.slice(0, 3)}</span>
-                          <span className="mt-1 block font-serif text-4xl font-semibold leading-none">{day}</span>
+                          <span className="block font-serif text-3xl font-semibold leading-none">{day}</span>
                           </>}
                         </button>
                       );
                     })}
                   </div>
                   {!!dates?.length && (
-                    <p className="mt-4 text-xs leading-5 text-[#f3dfa3]" aria-live="polite">
+                    <p className="mt-2 text-xs leading-5 text-[#f3dfa3]" aria-live="polite">
                       Selected · {partyDates.filter(d => dates.includes(d.id)).map(d => d.label).join(", ")}
                     </p>
                   )}
-                  <label className="my-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-300">
+                  <label className="my-1 flex min-h-11 lg:min-h-9 cursor-pointer items-center gap-2 text-sm text-zinc-300">
                     <input type="checkbox" className="size-4 accent-[#e8cb79]" checked={dates?.length === 0}
                       onChange={e => { change(); setDates(e.target.checked ? [] : null); }} />
                     I’m unavailable in both months
                   </label>
-                  <label className="mt-4 block text-sm text-white">Note or alternative date <span className="text-zinc-400">(optional)</span>
+                  <label className="block text-sm text-white">Note or alternative date <span className="text-zinc-400">(optional)</span>
                     <input maxLength={160} placeholder="I can join after 6 pm" className={field}
                       value={note} onChange={e => { change(); setNote(e.target.value); }} />
                   </label>
@@ -228,7 +234,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
               )}
               {store && resetPin && !store.pinRecoveryAvailable && <p role="alert" className="mt-4 text-sm text-amber-200">PIN recovery is unavailable. Please contact the organiser.</p>}
               {store && name && !duplicate && (
-                <div className="mt-5 rounded-2xl border border-[#e8cb79]/20 bg-[#e8cb79]/5 p-4">
+                <div className="mt-3 rounded-2xl border border-[#e8cb79]/20 bg-[#e8cb79]/5 p-3">
                   {resetPin && store.pinRecoveryAvailable && <label className="mb-4 block text-sm text-white">Private code for {name}
                     <input type="password" required autoComplete="off" placeholder="Code from the organiser"
                       className={field} value={code} onChange={e => { change(); setCode(e.target.value.trim()); }} />
@@ -245,7 +251,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                         onChange={e => { change(); setConfirmation(e.target.value.replace(/[^0-9]/g, "")); }} />
                     </label>}
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-[#f3dfa3]">
+                  <p className="mt-2 text-xs leading-5 text-[#f3dfa3]">
                     {creatingPin ? "Choose a new PIN just for this poll. Keep it to update or delete your vote on any device."
                       : mine ? "Enter your PIN to update or delete your vote." : "Use your existing PIN to vote again."}
                   </p>
@@ -257,8 +263,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                   </button>}
                 </div>
               )}
-              <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note.</p>
-              <button disabled={!store || busy || duplicate || (resetPin && !store.pinRecoveryAvailable)} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
+              <p className="mt-2 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note.</p>
+              <button disabled={!store || busy || duplicate || (resetPin && !store.pinRecoveryAvailable)} className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
                 <CircleCheck size={17} />{busy ? "Saving…" : resetPin ? "Reset PIN" : mine ? "Update vote" : "Save availability"}
               </button>
               {mine && !resetPin && (
@@ -268,11 +274,11 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 </button>
               )}
               {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
-              <div role="status" className="mt-2 text-sm text-emerald-200">{saved}</div>
+              <div role="status" className="mt-2 text-sm text-emerald-200 empty:hidden">{saved}</div>
             </fieldset>
           </form>
 
-          <div className="luxury-card min-w-0 rounded-3xl p-4 sm:p-8">
+          <div className="luxury-card min-w-0 rounded-3xl p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-serif text-2xl font-semibold text-white">Team availability</h3>
               <span className="flex items-center gap-2 text-xs text-zinc-300"><Users size={15} />{replies.length} {replies.length === 1 ? "response" : "responses"}</span>
@@ -288,7 +294,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
               {!!highest && <p className="mt-1 text-xs text-zinc-300">{highest} of {replies.length} available · Awaiting confirmation</p>}
             </div>
             {!highest && <p className="mt-5 text-sm leading-6 text-zinc-400">Dates will appear here as people respond, along with the names of everyone who can join.</p>}
-            <ul className="mt-2 sm:max-h-[30rem] sm:overflow-y-auto divide-y divide-white/[0.07]">
+            <ul className="mt-2 divide-y divide-white/[0.07]">
               {results.filter(d => d.people.length > 0).map(({ id, label, weekday, people }) => (
                 <li key={id} className="py-3">
                   <div className="flex items-center justify-between gap-3 text-sm">
