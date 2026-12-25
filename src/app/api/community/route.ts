@@ -1,8 +1,12 @@
 import { staffMembers, type StaffMember } from "@/data/team";
-import { partyDates, type PartyReply } from "@/data/party";
+import { partyDates, voters, type PartyReply } from "@/data/party";
 import { NextResponse, type NextRequest } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+
+const deriveKey = promisify(scrypt);
 
 export interface WishEntry {
   id: string;
@@ -28,7 +32,7 @@ export interface TreeOrnament {
 
 export interface CommunityStore {
   staff: StaffMember[];
-  availability: (PartyReply & { mine: boolean })[];
+  availability: (PartyReply & { needsPin: boolean })[];
   wishes: WishEntry[];
   rsvps: RsvpEntry[];
   ornaments: TreeOrnament[];
@@ -36,7 +40,11 @@ export interface CommunityStore {
 }
 
 type StoredCommunity = Omit<CommunityStore, "availability"> & {
-  availability: (PartyReply & { owner: string })[];
+  availability: (PartyReply & {
+    owner?: string; // Legacy browser cookie, retired when the voter sets a PIN.
+    credential?: { salt: string; hash: string };
+    attempts?: { count: number; until: number };
+  })[];
   // Retain any prior activity poll on disk, separate from the date poll.
   ideas?: unknown[];
   votes?: unknown[];
@@ -101,22 +109,22 @@ function staffOrnaments(store: StoredCommunity): TreeOrnament[] {
   });
 }
 
-function snapshot(store: StoredCommunity, owner?: string): CommunityStore {
+function snapshot(store: StoredCommunity): CommunityStore {
   return {
     staff: staffMembers,
     wishes: store.wishes,
     ornaments: staffOrnaments(store),
     rsvps: store.rsvps,
     cheers: store.cheers,
-    availability: store.availability.map(({ name, dates, note, owner: voter }) => ({
-      name, dates, note, mine: !!owner && voter === owner,
+    availability: store.availability.map(({ name, dates, note, credential }) => ({
+      name, dates, note, needsPin: !credential,
     })),
   };
 }
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   const store = await readStore();
-  return NextResponse.json(snapshot(store, req.cookies.get(pollCookie)?.value), {
+  return NextResponse.json(snapshot(store), {
     headers: { "Cache-Control": "private, no-store" },
   });
 }
@@ -139,7 +147,10 @@ async function updateStore(body: Record<string, string>, owner?: string) {
       const clean = (value: unknown) => typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
       const reject = (error: string) => NextResponse.json({ error }, { status: 400 });
       const name = clean(body.name);
-      if (!name || name.length > 32) return reject("Enter your name in 32 characters or fewer.");
+      if (!voters.includes(name)) return reject("Select a name from the staff list.");
+      if (typeof body.pin !== "string" || !/^[0-9]{6}$/.test(body.pin)) {
+        return reject("Enter a six-digit voting PIN.");
+      }
 
       const dates: unknown = body.dates;
       if (!Array.isArray(dates) || dates.length > partyDates.length ||
@@ -149,19 +160,31 @@ async function updateStore(body: Record<string, string>, owner?: string) {
       }
       const note = clean(body.note);
       if (note.length > 160) return reject("Keep the note under 161 characters.");
-      const others = store.availability.filter(v => v.owner !== owner);
-      if (others.some(v => v.name.toLowerCase() === name.toLowerCase())) {
-        return reject("That name has responded. Use your original browser or add your surname if you share a name.");
+      const previous = store.availability.find(v => v.name.toLowerCase() === name.toLowerCase());
+      if (previous && !previous.credential && (!owner || previous.owner !== owner)) {
+        return reject("Use your original browser to set a PIN for this earlier vote.");
       }
-      owner = owner || crypto.randomUUID();
+      const now = Date.now();
+      const attempts = previous?.attempts;
+      if (attempts && attempts.until > now && attempts.count >= 5) {
+        return NextResponse.json({ error: "Too many incorrect PINs. Try again in 15 minutes." }, { status: 429 });
+      }
+      const salt = previous?.credential?.salt ?? randomBytes(16).toString("hex");
+      const key = await deriveKey(body.pin, salt, 32) as Buffer;
+      if (previous?.credential && !timingSafeEqual(key, Buffer.from(previous.credential.hash, "hex"))) {
+        previous.attempts = attempts && attempts.until > now
+          ? { ...attempts, count: attempts.count + 1 }
+          : { count: 1, until: now + 15 * 60 * 1000 };
+        await writeStore(store);
+        return NextResponse.json({ error: "Incorrect PIN. The saved vote has not changed." }, { status: 403 });
+      }
       const selected = partyDates.filter(d => dates.includes(d.id)).map(d => d.id);
-      store.availability = [...others, { name, dates: selected, note, owner }];
+      const vote = { name, dates: selected, note, credential: { salt, hash: key.toString("hex") } };
+      store.availability = previous
+        ? store.availability.map(v => v === previous ? vote : v)
+        : [...store.availability, vote];
       await writeStore(store);
-      const response = NextResponse.json({ ok: true, store: snapshot(store, owner) });
-      response.cookies.set(pollCookie, owner, {
-        path: "/api/community", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 90,
-      });
-      return response;
+      return NextResponse.json({ ok: true, store: snapshot(store) });
     }
 
     if (body.type === "wish") {
@@ -178,7 +201,7 @@ async function updateStore(body: Record<string, string>, owner?: string) {
       };
       store.wishes = [entry, ...store.wishes].slice(0, WISH_LIMIT);
       await writeStore(store);
-      return NextResponse.json({ ok: true, store: snapshot(store, owner) });
+      return NextResponse.json({ ok: true, store: snapshot(store) });
     }
 
     if (body.type === "rsvp") {
@@ -189,7 +212,7 @@ async function updateStore(body: Record<string, string>, owner?: string) {
         ...store.rsvps.filter((r) => r.name.toLowerCase() !== name.toLowerCase()),
       ].slice(0, 100);
       await writeStore(store);
-      return NextResponse.json({ ok: true, store: snapshot(store, owner) });
+      return NextResponse.json({ ok: true, store: snapshot(store) });
     }
 
     if (body.type === "ornament") {
@@ -206,13 +229,13 @@ async function updateStore(body: Record<string, string>, owner?: string) {
         { ...ornament, note, style, createdAt: ornament.createdAt ?? new Date().toISOString() },
       ];
       await writeStore(store);
-      return NextResponse.json({ ok: true, store: snapshot(store, owner) });
+      return NextResponse.json({ ok: true, store: snapshot(store) });
     }
 
     if (body.type === "cheers") {
       store.cheers = (store.cheers || 0) + 1;
       await writeStore(store);
-      return NextResponse.json({ ok: true, store: snapshot(store, owner) });
+      return NextResponse.json({ ok: true, store: snapshot(store) });
     }
 
     return NextResponse.json({ error: "Invalid action type." }, { status: 400 });

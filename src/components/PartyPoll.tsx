@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarDays, Check, CircleCheck, FileText, Users } from "lucide-react";
-import { partyDates, partyMonths, summarizeParty } from "@/data/party";
+import { partyDates, partyMonths, suggestedVoter, summarizeParty, voters } from "@/data/party";
 import { postCommunity, useCommunity } from "./Community";
 
 const field = "mt-2 block w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-base text-white placeholder:text-zinc-500 focus:border-[#e8cb79] focus:outline-none sm:text-sm";
@@ -11,8 +11,11 @@ const field = "mt-2 block w-full rounded-xl border border-white/15 bg-black/25 p
 export function PartyPoll({ memberName }: { memberName: string | null }) {
   const store = useCommunity();
   const replies = store?.availability ?? [];
-  const mine = replies.find(r => r.mine);
-  const [draftName, setName] = useState<string | null>(null);
+  const [name, setName] = useState(() => suggestedVoter(memberName ?? ""));
+  const mine = replies.find(r => r.name === name);
+  const [pin, setPin] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const creatingPin = !mine || mine.needsPin;
   const [draftNote, setNote] = useState<string | null>(null);
   const [draftDates, setDates] = useState<string[] | null>(null);
   const [monthKey, setMonthKey] = useState<string | null>(null);
@@ -22,7 +25,6 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const name = draftName ?? mine?.name ?? memberName?.slice(0, 32) ?? "";
   const note = draftNote ?? mine?.note ?? "";
   const dates = draftDates ?? mine?.dates;
   const { results, highest, leaders, unavailable } = summarizeParty(replies);
@@ -36,13 +38,15 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (!name.trim()) return setError("Enter your name to save your availability.");
+    if (!name.trim()) return setError("Select your name to save your availability.");
     if (!dates) return setError("Choose a date or mark both months unavailable.");
+    if (creatingPin && pin !== confirmation) return setError("The two PINs don’t match.");
     setBusy(true);
     setError("");
     try {
-      await postCommunity({ type: "partyDates", name, dates, note, unavailable: dates.length ? "no" : "yes" });
-      setName(null);
+      await postCommunity({ type: "partyDates", name, dates, note, pin, unavailable: dates.length ? "no" : "yes" });
+      setPin("");
+      setConfirmation("");
       setNote(null);
       setDates(null);
       setSaved(true);
@@ -69,6 +73,25 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
             <legend className="mb-5 flex items-center gap-3 font-serif text-2xl font-semibold text-white">
               <CalendarDays size={21} className="text-[#e8cb79]" />Your availability
             </legend>
+            <label className="mb-5 block text-sm text-white">Your name
+              <select required className={field + " cursor-pointer [color-scheme:dark]"} value={name}
+                onChange={event => {
+                  change();
+                  setName(event.target.value);
+                  setPin("");
+                  setConfirmation("");
+                  setDates(null);
+                  setMonthKey(null);
+                  setNote(null);
+                }}>
+                <option value="" disabled>Select your name</option>
+                {voters.map(voter => (
+                  <option key={voter} value={voter} className="bg-zinc-900">
+                    {voter}{replies.some(r => r.name === voter) ? " · Voted" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div role="group" aria-label="Month" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/25 p-1">
               {partyMonths.map(month => (
                 <button type="button" key={month.key} aria-pressed={month.key === activeMonth}
@@ -112,15 +135,31 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 onChange={e => { change(); setDates(e.target.checked ? [] : null); }} />
               I’m unavailable in both months
             </label>
-            <label className="block text-sm text-white">Your name
-              <input required maxLength={32} autoComplete="name" placeholder="First and last name" className={field}
-                value={name} onChange={e => { change(); setName(e.target.value); }} />
-            </label>
             <label className="mt-4 block text-sm text-white">Note or alternative date <span className="text-zinc-400">(optional)</span>
               <input maxLength={160} placeholder="I can join after 6 pm" className={field}
                 value={note} onChange={e => { change(); setNote(e.target.value); }} />
             </label>
-            <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note. You can edit your response in this browser.</p>
+            {store && name && (
+              <div className="mt-5 rounded-2xl border border-[#e8cb79]/20 bg-[#e8cb79]/5 p-4">
+                <div className={creatingPin ? "grid gap-3 sm:grid-cols-2" : ""}>
+                  <label className="text-sm text-white">{creatingPin ? "Create a voting PIN" : "Your voting PIN"}
+                    <input type="password" inputMode="numeric" required pattern="[0-9]{6}" maxLength={6}
+                      autoComplete="off" placeholder="6 digits" className={field} value={pin}
+                      onChange={e => { change(); setPin(e.target.value.replace(/[^0-9]/g, "")); }} />
+                  </label>
+                  {creatingPin && <label className="text-sm text-white">Confirm PIN
+                    <input type="password" inputMode="numeric" required pattern="[0-9]{6}" maxLength={6}
+                      autoComplete="off" placeholder="Repeat PIN" className={field} value={confirmation}
+                      onChange={e => { change(); setConfirmation(e.target.value.replace(/[^0-9]/g, "")); }} />
+                  </label>}
+                </div>
+                <p className="mt-3 text-xs leading-5 text-[#f3dfa3]">
+                  {creatingPin ? "Choose a new PIN just for this poll. Keep it to edit your vote on any device."
+                    : "Your saved dates are shown above. Enter your PIN only if you want to change your vote."}
+                </p>
+              </div>
+            )}
+            <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note.</p>
             <button disabled={!store || busy} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
               <CircleCheck size={17} />{busy ? "Saving…" : mine ? "Update availability" : "Save availability"}
             </button>
