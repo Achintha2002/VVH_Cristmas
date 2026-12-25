@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { CalendarDays, Check, CircleCheck, FileText, Users, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, CircleCheck, FileText, Users, X } from "lucide-react";
 import { partyDates, partyMonths, summarizeParty, voters } from "@/data/party";
 import { suggestedVoter } from "@/data/team";
 import { postCommunity, useCommunity } from "./Community";
@@ -95,8 +95,13 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
       </div>
 
       <button type="button" aria-haspopup="dialog" onClick={() => poll.current?.showModal()}
-        className="luxury-card gold-hairline mx-auto flex w-full max-w-3xl cursor-pointer flex-col items-center gap-4 rounded-3xl p-6 transition hover:border-[#e8cb79] sm:flex-row sm:gap-6 sm:text-left">
-        <CalendarDays size={34} strokeWidth={1.4} className="shrink-0 text-[#e8cb79]" />
+        className="luxury-card party-prompt relative mx-auto flex w-full max-w-3xl cursor-pointer flex-col items-center gap-4 rounded-3xl px-6 pb-6 pt-8 transition sm:flex-row sm:gap-6 sm:text-left">
+        <span className="absolute left-1/2 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#e8cb79]/50 bg-[#201d14] px-4 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#f3dfa3] sm:left-7 sm:translate-x-0">
+          <span className="poll-dot" aria-hidden="true" />Voting open
+        </span>
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[#e8cb79]/25 bg-[#e8cb79]/10 text-[#f3dfa3]">
+          <CalendarDays size={30} strokeWidth={1.5} />
+        </span>
         <span className="flex-1">
           <span className="block text-lg font-medium text-white">Party date poll</span>
           <span className="mt-1 block text-sm text-zinc-300">
@@ -104,7 +109,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
             {highest > 0 && (leaders.length === 1 ? " · Most popular date — " + leaders[0].label : " · " + leaders.length + " dates tied")}
           </span>
         </span>
-        <span className="rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] px-6 py-3 text-sm font-semibold text-[#221a09]">Open poll</span>
+        <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] px-6 py-3 text-sm font-semibold text-[#221a09]">Open poll <ArrowRight size={16} /></span>
       </button>
       <dialog ref={poll} onClose={discardDraft} aria-labelledby="poll-heading"
         onClick={event => { if (event.target === event.currentTarget) poll.current?.close(); }}

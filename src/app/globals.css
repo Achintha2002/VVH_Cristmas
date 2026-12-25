@@ -153,3 +153,30 @@ button.winter-card:focus-visible {
   outline: 2px solid #f4d594;
   outline-offset: 2px;
 }
+
+.party-prompt {
+  background: linear-gradient(115deg, #2b2518, #14171a 48%, #101e20);
+  border-color: #e8cb7980;
+  box-shadow: 0 0 36px -12px #d4af3740;
+}
+
+.party-prompt:is(:hover, :focus-visible) {
+  border-color: #e8cb79;
+  box-shadow: 0 0 38px -10px #d4af3759;
+}
+
+.poll-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffe399;
+  box-shadow: 0 0 8px #e8cb7980;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .poll-dot { animation: poll-glow 3s ease-in-out infinite; }
+}
+
+@keyframes poll-glow {
+  50% { box-shadow: 0 0 0 4px #e8cb7926, 0 0 10px #e8cb79; }
+}

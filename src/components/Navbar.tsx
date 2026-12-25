@@ -54,6 +54,7 @@ export function Navbar({ active, muted, onToggleMute, memberName }: NavbarProps)
             <a key={label} href={`#${chapters[index][0]}`} aria-current={active === index ? "location" : undefined}
               className={`${index > 2 ? "hidden xl:inline-flex" : "inline-flex"} items-center rounded-full border border-transparent px-3 py-2.5 text-zinc-300 transition hover:bg-white/5 hover:text-white aria-[current]:border-[#e2c478]/25 aria-[current]:bg-[#e2c478]/10 aria-[current]:text-[#ffe6a6]`}>
               {label}
+              {chapters[index][0] === "party" && <span aria-hidden="true" className="poll-dot ml-2" />}
             </a>
           ))}
         </nav>
@@ -108,6 +109,7 @@ export function Navbar({ active, muted, onToggleMute, memberName }: NavbarProps)
                 <a key={id} href={`#${id}`} aria-current={active === i ? "location" : undefined} onClick={() => menu.current?.close()}
                   className="flex min-h-12 items-center gap-3 rounded-xl border border-transparent bg-white/[0.035] px-4 text-sm hover:bg-white/10 aria-[current]:border-[#e2c478]/30 aria-[current]:bg-[#e2c478]/10 aria-[current]:text-[#ffe6a6]">
                   <Icon size={17} className="text-[#e7ca87]" />{label}
+                  {id === "party" && <span aria-hidden="true" className="poll-dot ml-auto" />}
                 </a>
               );
             })}
