@@ -1,7 +1,7 @@
 "use client";
 
 import { roleForName } from "@/data/team";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Snowflake } from "lucide-react";
 import Image from "next/image";
@@ -73,19 +73,105 @@ function Santa({ reduced }: { reduced: boolean }) {
   );
 }
 
+const visitorKey = "vvh-2026.visitor";
+const viewKey = "vvh-2026.view";
+
+function saveView() {
+  const section = Array.from(document.querySelectorAll("main > section[id]"))
+    .findLast(el => el.getBoundingClientRect().top <= innerHeight * 0.42);
+  const dialog = document.querySelector<HTMLDialogElement>("main section dialog[open]");
+  try {
+    sessionStorage.setItem(viewKey, JSON.stringify({
+      path: location.pathname,
+      top: window.scrollY,
+      section: section?.id,
+      offset: section?.getBoundingClientRect().top,
+      dialogSection: dialog?.closest("section")?.id,
+      dialogTop: dialog?.scrollTop,
+    }));
+  } catch {
+    // Storage may be disabled in this browser.
+  }
+}
+
+function restoreView() {
+  try {
+    const view = JSON.parse(sessionStorage.getItem(viewKey) ?? "null");
+    sessionStorage.removeItem(viewKey);
+    if (view?.path === location.pathname && Number.isFinite(view.top)) {
+      const dialog = document.getElementById(view.dialogSection)?.querySelector("dialog");
+      if (dialog && !dialog.open) {
+        dialog.showModal();
+        dialog.scrollTop = view.dialogTop ?? 0;
+      }
+      const section = document.getElementById(view.section);
+      const align = () => {
+        const top = section && Number.isFinite(view.offset)
+          ? window.scrollY + section.getBoundingClientRect().top - view.offset
+          : view.top;
+        window.scrollTo({ top, behavior: "instant" });
+      };
+      align();
+      // Recheck after the initial layout and browser scroll restoration.
+      let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(align); });
+      return () => cancelAnimationFrame(frame);
+    }
+  } catch {
+    // Fall back to the current section if the saved view is unavailable.
+  }
+  document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+}
+
 export function StaffWelcome({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
   const [name, setName] = useState("");
   const [member, setMember] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [entered, setEntered] = useState(false);
+  const [stage, setStage] = useState<"checking" | "welcome" | "entered" | "resumed">("checking");
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+        const saved = sessionStorage.getItem(visitorKey);
+        if (navigation?.type === "reload" && saved && saved.length <= 32 && /\p{L}/u.test(saved)) {
+          setMember(saved);
+          setStage("resumed");
+          return;
+        }
+        sessionStorage.removeItem(visitorKey);
+        sessionStorage.removeItem(viewKey);
+      } catch {
+        // Visitors can still enter normally without session storage.
+      }
+      setStage("welcome");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (stage !== "entered" && stage !== "resumed") return;
+    const cancel = stage === "resumed" ? restoreView() : undefined;
+    window.addEventListener("pagehide", saveView);
+    return () => {
+      cancel?.();
+      window.removeEventListener("pagehide", saveView);
+    };
+  }, [stage]);
 
   function enterSite() {
+    if (!member) return;
     if (location.pathname === "/" && location.hash) {
       window.history.replaceState(null, "", location.pathname + location.search);
     }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    setEntered(true);
+    try {
+      sessionStorage.removeItem(viewKey);
+      sessionStorage.setItem(visitorKey, member);
+    } catch {
+      // Keep the visitor in memory for this page.
+    }
+    setStage("entered");
   }
 
   function join(event: React.FormEvent) {
@@ -96,7 +182,8 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
     sound.playSnowChime();
   }
 
-  if (member && entered) return <VisitorName.Provider value={member}>{children}</VisitorName.Provider>;
+  if (stage === "checking") return <main aria-busy="true" className="min-h-dvh bg-[#05090f]" />;
+  if (member && (stage === "entered" || stage === "resumed")) return <VisitorName.Provider value={member}>{children}</VisitorName.Provider>;
 
   return (
     <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_44%,#194443_0%,#0a1a21_48%,#05090f_85%)] px-4 py-5 text-center">
