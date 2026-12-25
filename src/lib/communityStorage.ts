@@ -1,32 +1,26 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import postgres from "postgres";
 
 const file = path.join(process.cwd(), "data", "community.json");
-const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-const remote = Boolean(url || token || process.env.VERCEL || process.env.NODE_ENV === "production");
-const key = `vvh:{christmas-2026-${process.env.VERCEL_ENV || process.env.NODE_ENV}}:community`;
+const url = process.env.SUPABASE_DATABASE_URL;
+const remote = Boolean(url || process.env.VERCEL || process.env.NODE_ENV === "production");
+const scope = `christmas-2026-${process.env.VERCEL_ENV || process.env.NODE_ENV}`;
+let pool: ReturnType<typeof postgres> | undefined;
 
-async function command(args: string[]) {
-  if (!url || !token) throw new Error("Redis is not configured");
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(args),
-    cache: "no-store",
-    signal: AbortSignal.timeout(5000),
+function database() {
+  if (!url) throw new Error("Supabase is not configured");
+  return pool ??= postgres(url, {
+    prepare: false, max: 1, idle_timeout: 15, connect_timeout: 8,
+    ssl: new URL(url).hostname === "127.0.0.1" ? false : "verify-full",
   });
-  if (!response.ok) throw new Error("Redis request failed");
-  const body = await response.json();
-  if (body.error || !("result" in body)) throw new Error("Redis command failed");
-  return body.result;
 }
 
 export async function readCommunity(): Promise<string | null> {
   if (remote) {
-    const value = await command(["GET", key]);
-    if (value !== null && typeof value !== "string") throw new Error("Invalid community record");
-    return value;
+    const sql = database();
+    const [row] = await sql`select state::text as raw from vvh_private.community where scope = ${scope}`;
+    return row?.raw ?? null;
   }
   try {
     return await fs.readFile(file, "utf8");
@@ -36,30 +30,22 @@ export async function readCommunity(): Promise<string | null> {
   }
 }
 
-// Multiple Vercel instances can read the same version. Commit only if it is
-// still current, retaining recent snapshots and a separate history for votes.
-const commit = `
-  local old = redis.call("GET", KEYS[1]) or ""
-  if old ~= ARGV[1] then return 0 end
-  if ARGV[3] ~= "attempt" then
-    redis.call("LPUSH", KEYS[2], ARGV[2])
-    redis.call("LTRIM", KEYS[2], 0, 29)
-    if ARGV[3] == "partyDates" then
-      redis.call("LPUSH", KEYS[3], ARGV[2])
-      redis.call("LTRIM", KEYS[3], 0, 29)
-    end
-  end
-  redis.call("SET", KEYS[1], ARGV[2])
-  return 1
-`;
-
 export class ConcurrentUpdate extends Error {}
 
 export async function writeCommunity(previous: string | null, next: string, action: string) {
   if (remote) {
-    const result = await command(["EVAL", commit, "3", key, key + ":history", key + ":votes", previous ?? "", next, action]);
-    if (result === 0) throw new ConcurrentUpdate();
-    if (result !== 1) throw new Error("Save not confirmed");
+    const sql = database();
+    await sql.begin(async tx => {
+      await tx`select set_config('vvh.action', ${action}, true)`;
+      // Compare the exact state read by this request. A conflicting writer
+      // makes the route retry against the latest votes, PINs and wishes.
+      const rows = previous === null
+        ? await tx`insert into vvh_private.community(scope, state)
+            values (${scope}, ${next}::text::jsonb) on conflict do nothing returning scope`
+        : await tx`update vvh_private.community set state = ${next}::text::jsonb, updated_at = now()
+            where scope = ${scope} and state = ${previous}::text::jsonb returning scope`;
+      if (!rows.length) throw new ConcurrentUpdate();
+    });
     return;
   }
   await fs.mkdir(path.dirname(file), { recursive: true });
