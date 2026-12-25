@@ -81,12 +81,6 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
-    if (!member || entered) return;
-    const timer = window.setTimeout(() => setEntered(true), reduced ? 900 : 3550);
-    return () => clearTimeout(timer);
-  }, [member, entered, reduced]);
-
-  useEffect(() => {
     if (!entered) return;
     const target = document.getElementById(location.hash.slice(1));
     target?.scrollIntoView({ behavior: "instant" });
@@ -117,9 +111,7 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
         ))}
       </div>
       {member ? (
-        <motion.div role="status" className="relative w-full min-w-0 max-w-4xl"
-          animate={reduced ? {} : { opacity: [1,1,0], scale: [1,1,1.12] }}
-          transition={{ duration: 3.55, times: [0,0.89,1] }}>
+        <div role="status" className="relative w-full min-w-0 max-w-4xl">
           {!reduced && Array.from({length: 22}, (_, i) => (
             <motion.span key={i} aria-hidden className="absolute left-1/2 top-[40%] text-2xl text-[#f9da84]"
               initial={{ opacity: 0, scale: 0 }}
@@ -136,8 +128,12 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
             className="mt-4 inline-flex rounded-full border border-[#e7c577]/40 bg-black/25 px-5 py-2 text-sm tracking-wide text-[#f3dfa3]">
             {roleForName(member)}
           </motion.p>
-          <button onClick={() => setEntered(true)} className="mx-auto mt-3 block cursor-pointer px-4 py-2 text-xs tracking-widest text-white/80 hover:text-white">Skip intro →</button>
-        </motion.div>
+          <button type="button" autoFocus onClick={() => setEntered(true)}
+            onKeyDown={event => { if (event.key === "Enter" && event.repeat) event.preventDefault(); }}
+            className="relative mx-auto mt-5 flex cursor-pointer items-center justify-center gap-3 rounded-full bg-gradient-to-r from-[#f3dfa3] to-[#d9ac52] px-8 py-3 text-sm font-semibold text-[#241907] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f3dfa3]">
+            Enter site <ArrowRight size={17} />
+          </button>
+        </div>
       ) : (
         <form onSubmit={join} className="relative z-40 w-full max-w-[490px] rounded-[2rem] border border-[#dfbf79]/40 bg-[#080f15]/80 px-5 py-7 shadow-2xl min-[375px]:px-7 min-[375px]:py-10 backdrop-blur-lg sm:px-14 sm:py-14">
           <Image src="/vvh-logo.png" alt="VVH Solutions" width={196} height={48} priority className="mx-auto h-12 w-48 object-contain mix-blend-screen [mask-image:radial-gradient(ellipse_80%_85%_at_50%_50%,black_55%,transparent_80%)]" />
@@ -154,7 +150,7 @@ export function StaffWelcome({ children }: { children: React.ReactNode }) {
           <p id="staff-notice" className="mx-auto mt-3 max-w-72 text-xs leading-5 text-zinc-400">We’ll use your name for your greeting and to fill in forms. It won’t be added to the staff directory.</p>
           {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
           <button disabled={!name.trim()} className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-gradient-to-r from-[#f3dfa3] to-[#d9ac52] py-3.5 text-sm font-semibold text-[#241907] hover:brightness-110 disabled:cursor-default disabled:opacity-60">
-            Enter celebration <ArrowRight size={17} />
+            Continue <ArrowRight size={17} />
           </button>
         </form>
       )}

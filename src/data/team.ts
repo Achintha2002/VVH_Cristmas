@@ -1,7 +1,7 @@
 const roles = {
   "Software Engineer": ["ravindu", "ravidu"],
   "Associate Software Engineer": ["anji", "anjitha", "miran", "devindra", "nimantha"],
-  Intern: ["hirusha", "maleesha", "tharushi", "nimandhya", "nimandya"],
+  Intern: ["achintha", "hirusha", "maleesha", "tharushi", "nimandhya", "nimandya"],
 };
 
 type Role = keyof typeof roles | "Staff Member";
