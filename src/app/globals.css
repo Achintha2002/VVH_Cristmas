@@ -70,3 +70,57 @@
   from { opacity: 0.35; translate: 0 28px; }
   to { opacity: 1; translate: 0 0; }
 }
+
+html {
+  scroll-padding-top: 4.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+html:has(dialog[open], .vault-overlay) { overflow: hidden; }
+.luxury-canvas:has(.vault-overlay) > main { z-index: 60; }
+
+/* Keep vertical touch scrolling available over the orbit controls. */
+.scene-window {
+  height: clamp(280px, 105vw, 440px);
+  min-width: 0;
+}
+.scene-window :where(div, canvas) { touch-action: pan-y pinch-zoom !important; }
+
+@media (max-width: 63.99rem), (pointer: coarse) {
+  .luxury-canvas { background-attachment: scroll; }
+  :where(main, header) :is(button, select, a, input:not([type=checkbox])) {
+    min-height: 44px;
+  }
+  main :is(input:not([type=checkbox]), textarea, select) {
+    min-width: 0;
+    font-size: 16px;
+  }
+  main :is(input, textarea, select) { scroll-margin-block: 1rem; }
+  main input[type=range] { min-height: 36px; }
+  main input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
+  main > section { padding-block: 3.5rem; }
+  main > section:first-child { padding-block: 1.5rem; }
+  main > section > .text-center:first-child { margin-bottom: 1.75rem; }
+  main h1, main h2, main h3 { text-wrap: balance; }
+  main .grid > *, main fieldset { min-width: 0; }
+  main :is(h1,h2,h3,p,button) { overflow-wrap: anywhere; }
+  main button svg { flex-shrink: 0; }
+  .luxury-card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  main .scene-window button { min-height: 0; }
+  main .scene-window > button { min-height: 44px; }
+  main .scene-window button:has(svg) { min-height: 44px; }
+  footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 23rem) {
+  main > section { padding-inline: 0.75rem; }
+  main .luxury-card { padding-inline: 0.875rem; }
+  main .scene-window { padding-inline: 0; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .scene-window { height: clamp(210px, 70svh, 350px); }
+  .arcade-board { max-width: min(100%, calc((100svh - 80px) * 1.6667)); }
+  .luxury-canvas > header { position: relative; }
+  html { scroll-padding-top: 0; }
+}

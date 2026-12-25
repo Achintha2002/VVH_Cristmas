@@ -81,17 +81,17 @@ export function VvhWrapped() {
 
       <div className="mx-auto max-w-xl">
         {/* Minimalist Progress Indicators */}
-        <div className="mb-5 flex gap-2">
+        <div className="mb-2 flex gap-2">
           {WRAPPED_STATS.map((item, i) => (
             <button
               key={item.id}
               type="button"
               onClick={() => goTo(i)}
               aria-label={`View milestone ${i + 1}`}
-              className="h-1 flex-1 overflow-hidden rounded-full bg-white/10 cursor-pointer"
+              className="flex h-8 flex-1 cursor-pointer items-center bg-[linear-gradient(#ffffff1a,#ffffff1a)] bg-[length:100%_4px] bg-center bg-no-repeat"
             >
               <div
-                className="h-full rounded-full transition-all duration-300"
+                className="h-1 rounded-full transition-all duration-300"
                 style={{
                   width: i <= index ? "100%" : "0%",
                   backgroundColor: i <= index ? "#D4AF37" : "transparent",
@@ -114,7 +114,7 @@ export function VvhWrapped() {
               if (info.offset.x < -50) goTo(index + 1);
               if (info.offset.x > 50) goTo(index - 1);
             }}
-            className="luxury-card gold-hairline relative overflow-hidden rounded-3xl p-8 sm:p-11 select-none cursor-grab active:cursor-grabbing"
+            className="luxury-card gold-hairline relative overflow-hidden rounded-3xl p-5 sm:p-11 select-none cursor-grab active:cursor-grabbing"
           >
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
@@ -126,7 +126,7 @@ export function VvhWrapped() {
             </div>
 
             <div className="my-10">
-              <div className="font-serif text-6xl font-semibold tracking-tight gold-gradient-text sm:text-7xl">
+              <div className="font-serif text-[clamp(2.75rem,13vw,3.75rem)] font-semibold tracking-tight gold-gradient-text sm:text-7xl">
                 <AnimatedCounter target={current.value} suffix={current.suffix} />
               </div>
               <h3 className="mt-3 font-serif text-2xl font-medium text-white">
@@ -145,7 +145,7 @@ export function VvhWrapped() {
                   type="button"
                   onClick={() => goTo(index - 1)}
                   aria-label="Previous milestone"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-300 transition hover:border-[#D4AF37]/50 hover:text-white cursor-pointer"
+                  className="flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-300 transition hover:border-[#D4AF37]/50 hover:text-white cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -153,7 +153,7 @@ export function VvhWrapped() {
                   type="button"
                   onClick={() => goTo(index + 1)}
                   aria-label="Next milestone"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-300 transition hover:border-[#D4AF37]/50 hover:text-white cursor-pointer"
+                  className="flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-300 transition hover:border-[#D4AF37]/50 hover:text-white cursor-pointer"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>

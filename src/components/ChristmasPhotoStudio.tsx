@@ -453,7 +453,7 @@ export function ChristmasPhotoStudio({ memberName = null }: { memberName?: strin
         </p>
       </div>
 
-      <div className="luxury-card gold-hairline mx-auto grid max-w-5xl gap-8 rounded-3xl p-6 sm:p-10 lg:grid-cols-12">
+      <div className="luxury-card gold-hairline mx-auto grid max-w-5xl gap-6 rounded-3xl p-4 sm:p-8 lg:grid-cols-12">
         {/* Left Studio Controls */}
         <div className="space-y-6 lg:col-span-6">
           {/* 1. Upload */}
@@ -544,7 +544,7 @@ export function ChristmasPhotoStudio({ memberName = null }: { memberName?: strin
             </div>
 
             {prop !== "none" && (
-              <div className="mt-3 grid grid-cols-3 gap-3 rounded-xl border border-white/[0.07] bg-black/30 p-3">
+              <div className="mt-3 grid gap-2 sm:grid-cols-3 sm:gap-3 rounded-xl border border-white/[0.07] bg-black/30 p-3">
                 <label className="text-[10px] font-mono text-zinc-400">
                   <span className="flex items-center gap-1 mb-1"><Move className="h-3 w-3" /> X: {propX}%</span>
                   <input type="range" min={15} max={85} value={propX} onChange={(e) => setPropX(Number(e.target.value))} className="w-full accent-[#D4AF37]" />
@@ -567,7 +567,7 @@ export function ChristmasPhotoStudio({ memberName = null }: { memberName?: strin
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Atmosphere Controls</span>
             </div>
-            <div className="grid grid-cols-3 gap-3 text-[10px] font-mono text-zinc-400">
+            <div className="grid gap-2 sm:grid-cols-3 sm:gap-3 text-[10px] font-mono text-zinc-400">
               <label>
                 Warmth
                 <input type="range" min={0} max={60} value={warmth} onChange={(e) => setWarmth(Number(e.target.value))} className="mt-1 w-full accent-[#D4AF37]" />
@@ -604,7 +604,7 @@ export function ChristmasPhotoStudio({ memberName = null }: { memberName?: strin
         </div>
 
         {/* Right Live Preview + Before/After Split Comparison */}
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-black/50 p-5 lg:col-span-6">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-black/50 p-3 sm:p-5 lg:col-span-6">
           {resultImage && sourcePreview ? (
             <motion.div
               initial={{ opacity: 0 }}
@@ -636,9 +636,9 @@ export function ChristmasPhotoStudio({ memberName = null }: { memberName?: strin
               </div>
 
               <div className="mx-auto max-w-[360px]">
-                <div className="flex items-center justify-between font-mono text-[10px] text-zinc-500 mb-1">
+                <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-zinc-500 mb-1">
                   <span>ORIGINAL</span>
-                  <span>BEFORE / AFTER</span>
+                  <span className="hidden sm:inline">BEFORE / AFTER</span>
                   <span>2027 STUDIO</span>
                 </div>
                 <input
@@ -667,7 +667,7 @@ export function ChristmasPhotoStudio({ memberName = null }: { memberName?: strin
               </p>
             </motion.div>
           ) : (
-            <div className="flex flex-col items-center py-20 text-center text-zinc-500">
+            <div className="flex flex-col items-center py-8 sm:py-20 text-center text-zinc-500">
               <ImageIcon className="mb-3 h-10 w-10 text-zinc-700" />
               <p className="text-sm text-zinc-300">Live Portrait Canvas</p>
               <p className="mt-1 max-w-xs text-xs text-zinc-600">

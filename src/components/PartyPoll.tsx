@@ -64,7 +64,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <form className="luxury-card gold-hairline rounded-3xl bg-[radial-gradient(ellipse_at_top_left,#d4af3715,transparent_65%)] p-5 sm:p-8" onSubmit={submit}>
+        <form className="luxury-card gold-hairline rounded-3xl bg-[radial-gradient(ellipse_at_top_left,#d4af3715,transparent_65%)] p-4 sm:p-8" onSubmit={submit}>
           <fieldset disabled={busy} className="min-w-0">
             <legend className="mb-5 flex items-center gap-3 font-serif text-2xl font-semibold text-white">
               <CalendarDays size={21} className="text-[#e8cb79]" />Your availability
@@ -78,7 +78,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 </button>
               ))}
             </div>
-            <div className={fullMonth ? "grid grid-cols-7 gap-1 sm:gap-2" : "grid grid-cols-3 gap-2 sm:gap-3"}>
+            <div className={fullMonth ? "grid grid-cols-7 gap-0.5 min-[375px]:gap-1 sm:gap-2" : "grid grid-cols-3 gap-2 sm:gap-3"}>
               {fullMonth && ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(day => (
                 <span key={day} aria-hidden className="pb-1 text-center font-mono text-xs text-zinc-400">{day}</span>
               ))}
@@ -107,7 +107,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                 Selected · {partyDates.filter(d => dates.includes(d.id)).map(d => d.label).join(", ")}
               </p>
             )}
-            <label className="my-5 flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
+            <label className="my-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-zinc-300">
               <input type="checkbox" className="size-4 accent-[#e8cb79]" checked={dates?.length === 0}
                 onChange={e => { change(); setDates(e.target.checked ? [] : null); }} />
               I’m unavailable in both months
@@ -129,7 +129,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
           </fieldset>
         </form>
 
-        <div className="luxury-card min-w-0 rounded-3xl p-5 sm:p-8">
+        <div className="luxury-card min-w-0 rounded-3xl p-4 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-serif text-2xl font-semibold text-white">Team availability</h3>
             <span className="flex items-center gap-2 text-xs text-zinc-300"><Users size={15} />{replies.length} {replies.length === 1 ? "response" : "responses"}</span>
@@ -145,7 +145,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
             {!!highest && <p className="mt-1 text-xs text-zinc-300">{highest} of {replies.length} available · Awaiting confirmation</p>}
           </div>
           {!highest && <p className="mt-5 text-sm leading-6 text-zinc-400">Dates will appear here as people respond, along with the names of everyone who can join.</p>}
-          <ul className="mt-2 max-h-[30rem] overflow-y-auto divide-y divide-white/[0.07]">
+          <ul className="mt-2 sm:max-h-[30rem] sm:overflow-y-auto divide-y divide-white/[0.07]">
             {results.filter(d => d.people.length > 0).map(({ id, label, weekday, people }) => (
               <li key={id} className="py-3">
                 <div className="flex items-center justify-between gap-3 text-sm">
@@ -171,7 +171,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
           <h3 className="font-serif text-2xl font-semibold text-white">Party date report</h3>
           <p className="mt-1 text-sm text-zinc-400">Review saved responses, compare dates and export a PDF or CSV.</p>
         </div>
-        <Link href="/party-report" className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/50 bg-[#d4af37]/10 px-5 py-3 text-sm font-semibold text-[#f3e5ab] hover:bg-[#d4af37]/20">
+        <Link href="/party-report" className="inline-flex w-full items-center justify-center gap-2 rounded-full border sm:w-auto border-[#d4af37]/50 bg-[#d4af37]/10 px-5 py-3 text-sm font-semibold text-[#f3e5ab] hover:bg-[#d4af37]/20">
           <FileText size={17} /> View report
         </Link>
       </div>

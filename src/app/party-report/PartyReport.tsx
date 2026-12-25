@@ -71,8 +71,8 @@ export function PartyReport() {
 
   return (
     <main className="mx-auto max-w-5xl px-3 py-8 sm:px-6 print:max-w-none print:p-0">
-      <nav className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
-        <Link href="/#party" className="mr-auto inline-flex items-center gap-2 text-sm text-[#f3e5ab]"><ArrowLeft size={16} /> Party poll</Link>
+      <nav className="mb-6 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3 print:hidden max-sm:[&>button]:justify-center max-sm:[&>button]:px-2 max-sm:[&>button]:text-xs">
+        <Link href="/#party" className="mr-auto inline-flex min-h-11 items-center gap-2 text-sm text-[#f3e5ab]"><ArrowLeft size={16} /> Party poll</Link>
         <button className={action} onClick={() => { setReport(null); setFailed(false); setRefresh(n => n + 1); }}><RefreshCw size={15} /> Refresh</button>
         {report && <>
           <button className={action} onClick={() => downloadCsv(replies, report.generated)}><Download size={16} /> Download CSV</button>

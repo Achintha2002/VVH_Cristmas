@@ -10,7 +10,7 @@ const greetings = [
   ["සිංහල", "ආදරයත් සතුටත් පිරුණු සුබ නත්තලක් වේවා! ඔබේ හැම සිහිනයක්ම සැබෑ වන සුන්දර නව වසරක් වේවා!"],
 ];
 const input = "mt-2 w-full rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-[#e8cb79] sm:text-sm";
-const action = "flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold disabled:cursor-default disabled:opacity-50";
+const action = "flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-xs sm:px-4 sm:text-sm font-semibold disabled:cursor-default disabled:opacity-50";
 
 function download(file: File) {
   const link = document.createElement("a");
@@ -96,7 +96,7 @@ export function ChristmasCard({ memberName }: { memberName: string }) {
       </div>
       <div className="grid items-center gap-8 lg:grid-cols-2">
         <div className="luxury-card gold-hairline min-w-0 space-y-6 rounded-3xl p-5 text-sm text-zinc-200 sm:p-8">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 min-[440px]:grid-cols-2">
             <label>To<input className={input} value={card.recipient} maxLength={42} placeholder="Recipient’s name" onChange={e => edit({ recipient: e.target.value })} /></label>
             <label>From<input className={input} value={card.sender} maxLength={42} placeholder="Your name" onChange={e => edit({ sender: e.target.value })} /></label>
           </div>
@@ -115,10 +115,10 @@ export function ChristmasCard({ memberName }: { memberName: string }) {
           </div>
           <fieldset>
             <legend className="mb-3">Frame colour</legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               {frames.map(frame => (
                 <button key={frame.name} onClick={() => edit({ frame })} aria-pressed={card.frame === frame}
-                  className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-white/10 py-3 text-xs hover:border-white/40 aria-pressed:border-[#e8cb79] aria-pressed:bg-[#d4af37]/10">
+                  className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-white/10 py-3 text-[11px] sm:text-xs hover:border-white/40 aria-pressed:border-[#e8cb79] aria-pressed:bg-[#d4af37]/10">
                   <span className="grid size-8 place-items-center rounded-full border border-[#f3e5ab]/60" style={{ background: frame.sky }}>
                     {card.frame === frame && <Check size={16} />}
                   </span>
@@ -130,7 +130,7 @@ export function ChristmasCard({ memberName }: { memberName: string }) {
         </div>
         <div className="mx-auto w-full max-w-[430px]">
           <canvas ref={canvas} width={1080} height={1350} role="img" aria-label={caption} className="block h-auto w-full rounded-lg shadow-2xl" />
-          <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="mt-5 grid gap-3 min-[440px]:grid-cols-2">
             <button className={action + " bg-[#f3dfa3] text-[#23190e] hover:brightness-110"} disabled={!file} onClick={() => file && download(file)}>
               <Download size={17} /> Download PNG
             </button>

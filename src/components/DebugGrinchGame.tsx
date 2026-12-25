@@ -85,6 +85,7 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
   useEffect(() => {
     if (!playing) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")) return;
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         paddleXRef.current = Math.max(52, paddleXRef.current - 32);
       } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
@@ -598,6 +599,9 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
     setHasShield(false);
     setGameOver(false);
     setPlaying(true);
+    if (window.matchMedia("(max-width: 1023px), (pointer: coarse)").matches) {
+      requestAnimationFrame(() => canvasRef.current?.scrollIntoView({ block: "center", behavior: "instant" }));
+    }
     sound.playKey();
   };
 
@@ -676,7 +680,7 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
         </p>
       </div>
 
-      <div className="luxury-card gold-hairline mx-auto max-w-2xl overflow-hidden rounded-3xl p-5 sm:p-7">
+      <div className="luxury-card gold-hairline mx-auto max-w-2xl overflow-hidden rounded-3xl p-3 sm:p-7">
         {/* Arcade HUD */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -752,20 +756,21 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
         </div>
 
         {/* Game Canvas */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#050814]">
+        <div className="arcade-board relative mx-auto overflow-hidden rounded-2xl border border-white/15 bg-[#050814]">
           <canvas
             ref={canvasRef}
             width={600}
             height={360}
-            onMouseMove={(e) => handlePointerMove(e.clientX)}
-            onTouchMove={(e) => {
-              if (e.touches[0]) handlePointerMove(e.touches[0].clientX);
+            onPointerDown={e => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              handlePointerMove(e.clientX);
             }}
-            className="block h-[310px] w-full touch-none sm:h-[360px]"
+            onPointerMove={e => handlePointerMove(e.clientX)}
+            className={playing ? "block aspect-[5/3] h-auto w-full touch-none" : "absolute inset-0 h-full w-full"}
           />
 
           {!playing && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#08090C]/85 p-6 text-center backdrop-blur-md">
+            <div className="relative flex min-h-[20rem] flex-col items-center justify-center bg-[#08090C]/85 p-4 sm:min-h-[360px] sm:p-6 text-center backdrop-blur-md">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10">
                 {unlocked ? (
                   <Trophy className="h-5 w-5 text-[#F3E5AB]" />
@@ -815,19 +820,20 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+            role="dialog" aria-modal="true" aria-label="Team reward"
+            className="vault-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-md"
           >
             <motion.div
               initial={{ scale: 0.94, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.94, y: 16 }}
-              className="luxury-card gold-hairline relative w-full max-w-lg rounded-3xl p-8 text-center sm:p-10"
+              className="luxury-card gold-hairline relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl p-5 text-center sm:p-8"
             >
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
                 aria-label="Close modal"
-                className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-500 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-zinc-500 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -838,6 +844,7 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
                     type="button"
                     whileHover={{ scale: 1.06 }}
                     whileTap={{ scale: 0.95 }}
+                    aria-label="Open reward"
                     onClick={() => {
                       setBoxOpened(true);
                       sound.playCompileSuccess();
@@ -874,8 +881,8 @@ export function DebugGrinchGame({ memberName = null }: { memberName?: string | n
                       2027 Team Appreciation Pass
                     </p>
                     <p className="mt-1.5 text-xs text-zinc-300">{SECRET_GIFT_CONFIG.voucherPerk}</p>
-                    <div className="mt-4 flex items-center justify-center gap-2">
-                      <code className="rounded-lg border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-sm font-bold text-[#F3E5AB]">
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <code className="max-w-full [overflow-wrap:anywhere] rounded-lg border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-sm font-bold text-[#F3E5AB]">
                         {SECRET_GIFT_CONFIG.voucherCode}
                       </code>
                       <button

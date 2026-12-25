@@ -414,7 +414,7 @@ export function SnowGlobe3D({ member }: { member?: StaffMember }) {
 
       <div className="grid items-center gap-8 lg:grid-cols-12">
         {/* 3D Canvas Container */}
-        <div ref={ref} className="luxury-card gold-hairline relative h-[440px] overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_50%_40%,rgba(212,175,55,0.06),rgba(8,9,12,0.95)_70%)] lg:col-span-7">
+        <div ref={ref} className="luxury-card gold-hairline relative scene-window overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_50%_40%,rgba(212,175,55,0.06),rgba(8,9,12,0.95)_70%)] lg:col-span-7">
           {ready ? (
             <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.5]} camera={{ position: [0, 0.35, 5.75], fov: 44 }}>
               <GlobeScene
@@ -450,19 +450,19 @@ export function SnowGlobe3D({ member }: { member?: StaffMember }) {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -12 }}
-                className="luxury-card gold-hairline relative rounded-3xl p-7 [overflow-wrap:anywhere]"
+                className="luxury-card gold-hairline relative rounded-3xl p-5 sm:p-7 [overflow-wrap:anywhere]"
               >
                 <button
                   type="button"
                   onClick={() => setSelectedId(null)}
                   aria-label="Close wish card"
-                  className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-500 hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-zinc-500 hover:bg-white/10 hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
 
-                <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 font-serif text-lg font-semibold text-[#F3E5AB]">
+                <div className="flex items-center gap-3 pr-8">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 font-serif text-lg font-semibold text-[#F3E5AB]">
                     {selectedMember.initials}
                   </div>
                   <div>

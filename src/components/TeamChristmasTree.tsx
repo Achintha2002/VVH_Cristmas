@@ -280,8 +280,8 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
 
       <div className="grid items-center gap-8 lg:grid-cols-12">
         {/* Left: Interactive 3D WebGL Tree */}
-        <div className="luxury-card gold-hairline relative flex flex-col items-center justify-center overflow-hidden rounded-3xl p-4 sm:p-6 lg:col-span-7">
-          <div ref={ref} className="h-[440px] w-full overflow-hidden rounded-2xl">
+        <div className="luxury-card gold-hairline relative flex flex-col items-center justify-center overflow-hidden rounded-3xl p-3 sm:p-6 lg:col-span-7">
+          <div ref={ref} className="scene-window w-full overflow-hidden rounded-2xl">
             {ready ? (
               <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.5]} camera={{ position: [0, 0.4, 4.9], fov: 44 }}>
                 <TreeScene3D
@@ -301,7 +301,7 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
             )}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-3 flex w-full flex-wrap items-center justify-center gap-2 [&>button]:justify-center max-sm:[&>button]:w-full">
             <button
               type="button"
               onClick={handleLightUp}
@@ -323,9 +323,9 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
         </div>
 
         {/* Right: Hang Your Ornament Form + Selected Ornament Card */}
-        <div className="space-y-5 lg:col-span-5">
+        <div className="min-w-0 space-y-5 lg:col-span-5">
           <select aria-label="Read an ornament" value={selected?.id ?? ""}
-            className="mt-4 max-w-full rounded-full border border-white/15 bg-[#101218] px-4 py-2 text-xs text-[#F3E5AB]"
+            className="w-full max-w-full rounded-full sm:w-auto border border-white/15 bg-[#101218] px-4 py-2 text-xs text-[#F3E5AB]"
             onChange={e => setSelectedId(e.target.value)}>
             {ornaments.map(o => <option key={o.id} value={o.id}>{o.author} · {o.style}</option>)}
           </select>

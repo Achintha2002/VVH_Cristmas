@@ -114,7 +114,7 @@ export function TeamAwardsAndWall({ memberName }: { memberName: string }) {
       </div>
 
       {/* Editorial Guestbook / Wish Wall */}
-      <div className="luxury-card gold-hairline mt-12 rounded-3xl p-7 sm:p-10">
+      <div className="luxury-card gold-hairline mt-12 rounded-3xl p-5 sm:p-10">
         <div className="mb-6 flex items-center gap-3">
           <Award className="h-5 w-5 text-[#D4AF37]" />
           <div>
@@ -127,14 +127,14 @@ export function TeamAwardsAndWall({ memberName }: { memberName: string }) {
           </div>
         </div>
 
-        <form onSubmit={handleAddWish} className="mb-8 grid gap-3 sm:grid-cols-12">
+        <form onSubmit={handleAddWish} className="mb-8 grid gap-3 md:grid-cols-12">
           <input
             type="text"
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             placeholder="Your Name"
             maxLength={32}
-            className="rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60 sm:col-span-3"
+            className="rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60 md:col-span-3"
           />
           <input
             type="text"
@@ -142,11 +142,11 @@ export function TeamAwardsAndWall({ memberName }: { memberName: string }) {
             onChange={(e) => setWishInput(e.target.value)}
             placeholder="Write a 2027 wish for the team..."
             maxLength={140}
-            className="rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60 sm:col-span-7"
+            className="rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60 md:col-span-7"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#F3E5AB] transition hover:bg-[#D4AF37]/25 active:scale-95 sm:col-span-2 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#F3E5AB] transition hover:bg-[#D4AF37]/25 active:scale-95 md:col-span-2 cursor-pointer"
           >
             <Send className="h-3.5 w-3.5" />
             Post
@@ -154,7 +154,7 @@ export function TeamAwardsAndWall({ memberName }: { memberName: string }) {
           {error && <p role="alert">Couldn’t post your wish. Please retry.</p>}
         </form>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {wishes.map((w) => (
             <motion.div
               key={w.id}

@@ -60,7 +60,7 @@ export function FortuneOracle() {
 
   return (
     <section id="fortune" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <div className="luxury-card gold-hairline mx-auto max-w-3xl rounded-3xl p-8 text-center sm:p-12">
+      <div className="luxury-card gold-hairline mx-auto max-w-3xl rounded-3xl p-5 text-center sm:p-12">
         <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#D4AF37]">
           2027 Team Oracle
         </p>
@@ -99,7 +99,7 @@ export function FortuneOracle() {
         <button
           type="button"
           onClick={drawFortune}
-          className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-7 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F3E5AB] transition hover:bg-[#D4AF37]/25 active:scale-95 cursor-pointer"
+          className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 max-w-full px-4 py-3 sm:px-7 text-xs font-semibold uppercase tracking-[0.18em] text-[#F3E5AB] transition hover:bg-[#D4AF37]/25 active:scale-95 cursor-pointer"
         >
           {revealed ? <RefreshCw className="h-3.5 w-3.5 text-[#D4AF37]" /> : <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />}
           {revealed ? "Draw Another Fortune" : "Reveal My 2027 Fortune"}
