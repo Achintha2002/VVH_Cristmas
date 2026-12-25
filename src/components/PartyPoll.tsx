@@ -18,13 +18,14 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   const [pin, setPin] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [code, setCode] = useState("");
-  const [resetPin, setResetPin] = useState(false);
-  const creatingPin = !mine || mine.needsPin || resetPin;
+  const [forgotPin, setForgotPin] = useState(false);
+  const resetPin = forgotPin || !!mine?.needsPin;
+  const creatingPin = !mine || resetPin;
   function clearSecrets() {
     setPin("");
     setCode("");
     setConfirmation("");
-    setResetPin(false);
+    setForgotPin(false);
   }
   const [draftNote, setNote] = useState<string | null>(null);
   const [draftDates, setDates] = useState<string[] | null>();
@@ -70,7 +71,7 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
       } else {
         if (!dates) return setError("Choose a date or mark both months unavailable.");
         await postCommunity({
-          type: "partyDates", name, dates, note, pin, code: creatingPin ? code : "",
+          type: "partyDates", name, dates, note, pin,
           unavailable: dates.length ? "no" : "yes",
         });
         discardDraft();
@@ -186,10 +187,10 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                   </label>
                 </>
               )}
-              {store && !store.votingReady && <p role="alert" className="mt-4 text-sm text-amber-200">Voting codes are not configured yet. Please contact the organiser.</p>}
-              {store?.votingReady && name && (
+              {store && resetPin && !store.pinRecoveryAvailable && <p role="alert" className="mt-4 text-sm text-amber-200">PIN recovery is unavailable. Please contact the organiser.</p>}
+              {store && name && (
                 <div className="mt-5 rounded-2xl border border-[#e8cb79]/20 bg-[#e8cb79]/5 p-4">
-                  {creatingPin && <label className="mb-4 block text-sm text-white">Private code for {name}
+                  {resetPin && store.pinRecoveryAvailable && <label className="mb-4 block text-sm text-white">Private code for {name}
                     <input type="password" required autoComplete="off" placeholder="Code from the organiser"
                       className={field} value={code} onChange={e => { change(); setCode(e.target.value.trim()); }} />
                   </label>}
@@ -209,15 +210,15 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
                     {creatingPin ? "Choose a new PIN just for this poll. Keep it to edit your vote on any device."
                       : "Your saved dates are shown above. Enter your PIN only if you want to change your vote."}
                   </p>
-                  {mine && !mine.needsPin && <button type="button"
+                  {mine && !mine.needsPin && store.pinRecoveryAvailable && <button type="button"
                     className="mt-2 cursor-pointer text-sm text-[#f3dfa3] underline underline-offset-4"
-                    onClick={() => { discardDraft(); setResetPin(!resetPin); }}>
+                    onClick={() => { discardDraft(); setForgotPin(!resetPin); }}>
                     {resetPin ? "Use existing PIN" : "Forgot PIN?"}
                   </button>}
                 </div>
               )}
               <p className="mt-3 text-xs leading-5 text-zinc-400">Anyone with the link can see your name, dates and note.</p>
-              <button disabled={!store?.votingReady || busy} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
+              <button disabled={!store || busy || (resetPin && !store.pinRecoveryAvailable)} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f3e5ab] to-[#dab660] py-3 text-sm font-semibold text-[#221a09] hover:brightness-105 disabled:opacity-60">
                 <CircleCheck size={17} />{busy ? "Saving…" : resetPin ? "Reset PIN" : mine ? "Update availability" : "Save availability"}
               </button>
               {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}

@@ -10,14 +10,14 @@
 | Variable | Value |
 | --- | --- |
 | `SUPABASE_DATABASE_URL` | Transaction pooler URI from step 3 |
-| `POLL_CODES` | The JSON object in .env.local, including braces but excluding the outer single quotes |
+| `POLL_CODES` | Optional for PIN recovery. The JSON object in .env.local, including braces but excluding the outer single quotes |
 
 Never use a NEXT_PUBLIC prefix. Keep these values out of chat, screenshots and Git.
 Use Vercel system variables to distinguish preview and production. Use a separate database and dummy codes for previews.
 Check [Vercel Hobby terms](https://vercel.com/legal/terms) for eligibility.
 
-5. Check that `/api/community` returns HTTP 200 and `votingReady` is true. Verify a saved vote by reopening the poll and refreshing the report. The page checks for changes every 15 seconds. The report stays fixed until Refresh.
-6. Give each voter only their private code through a trusted channel. It is required for the first vote and **Forgot PIN?**. PIN reset leaves the saved dates and note unchanged. The display name only suggests a voter. Anyone with the site link can view the names, responses, notes and report.
+5. Check that `/api/community` returns HTTP 200 and, if recovery is configured, `pinRecoveryAvailable` is true. Verify a saved vote by reopening the poll and refreshing the report. The page checks for changes every 15 seconds. The report stays fixed until Refresh.
+6. Anyone with the link can claim an unused name by setting a six-digit PIN on the first vote. Edits require that PIN. For **Forgot PIN?** or older votes without a PIN, verify the voter and give them only their own recovery code through a trusted channel. PIN reset leaves the saved dates and note unchanged. The display name only suggests a voter. Anyone with the site link can view the names, responses, notes and report.
 
 ## Local development
 

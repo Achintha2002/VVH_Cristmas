@@ -30,7 +30,7 @@ export interface TreeOrnament {
 }
 
 export interface CommunityStore {
-  votingReady: boolean;
+  pinRecoveryAvailable: boolean;
   staff: StaffMember[];
   availability: (PartyReply & { needsPin: boolean })[];
   wishes: WishEntry[];
@@ -39,7 +39,7 @@ export interface CommunityStore {
   cheers: number;
 }
 
-type StoredCommunity = Omit<CommunityStore, "availability" | "votingReady"> & {
+type StoredCommunity = Omit<CommunityStore, "availability" | "pinRecoveryAvailable"> & {
   availability: (PartyReply & {
     credential?: { salt: string; hash: string };
     attempts?: { count: number; until: number };
@@ -99,7 +99,7 @@ function staffOrnaments(store: StoredCommunity): TreeOrnament[] {
 
 function snapshot(store: StoredCommunity): CommunityStore {
   return {
-    votingReady: !!pollCodes(),
+    pinRecoveryAvailable: !!pollCodes(),
     staff: staffMembers,
     wishes: store.wishes,
     ornaments: staffOrnaments(store),
@@ -161,10 +161,10 @@ async function updateStore(body: Record<string, string>) {
 
     if (body.resetPin === "yes") return reject("Reopen the poll to reset your PIN separately.");
     const previous = store.availability.find(v => v.name.toLowerCase() === name.toLowerCase());
-    const codes = pollCodes();
-    if (!codes) return NextResponse.json({ error: "Ask the organiser to configure voting codes." }, { status: 503 });
     const settingPin = !previous?.credential || resetPin;
-    if (settingPin) {
+    if (resetPin || (previous && !previous.credential)) {
+      const codes = pollCodes();
+      if (!codes) return NextResponse.json({ error: "Ask the organiser to configure PIN recovery." }, { status: 503 });
       const code = clean(body.code).toLowerCase();
       if (!/^[a-f0-9]{20}$/.test(code) || !timingSafeEqual(Buffer.from(code), Buffer.from(codes[name]))) {
         return NextResponse.json({ error: "Use the private code issued for this name." }, { status: 403 });
