@@ -10,7 +10,9 @@ import { Billboard, OrbitControls, Environment, Lightformer, Sparkles } from "@r
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Sparkles as SparklesIcon, Wine, Plus } from "lucide-react";
-import { roleForName, staffMembers, type StaffMember } from "@/data/team";
+import { staffMembers, type StaffMember } from "@/data/team";
+import { cleanName, nameKeyFor } from "@/data/names";
+import { useVisitorName } from "./StaffWelcome";
 import type { TreeOrnament } from "@/app/api/community/route";
 import { useCommunity, postCommunity } from "./Community";
 import { sound } from "@/lib/sound";
@@ -194,7 +196,13 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
   const store = useCommunity();
   const ornaments = store?.ornaments ?? [];
   const cheers = store?.cheers ?? 12;
-  const own = ornaments.find(o => o.id === member?.id);
+  const visitor = useVisitorName();
+  const [adding, setAdding] = useState(!member);
+  const [entered, setEntered] = useState(member ? "" : visitor);
+  const name = cleanName(entered);
+  const match = adding ? ornaments.find(o => nameKeyFor(o.author) === nameKeyFor(name)) : undefined;
+  const taken = !!match && !match.id.startsWith("guest-");
+  const own = adding ? (taken ? undefined : match) : ornaments.find(o => o.id === member?.id);
   const [selectedId, setSelectedId] = useState(member?.id ?? staffMembers[0].id);
   const selected = ornaments.find(o => o.id === selectedId) ?? own;
   const [error, setError] = useState("");
@@ -208,12 +216,15 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
 
   const handleHangOrnament = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!own || submitting) return;
+    if (submitting || taken || (!own && !name)) return;
     setSubmitting(true);
     setError("");
     try {
-      await postCommunity({ type: "ornament", memberId: own.id, note, style });
-      setSelectedId(own.id);
+      const updated = await postCommunity({
+        type: "ornament", ...(own ? { memberId: own.id } : { name }), note, style,
+      });
+      const saved = own ?? updated.ornaments.find(o => o.author === name);
+      if (saved) setSelectedId(saved.id);
       sound.playCompileSuccess();
       setNote(null);
       setStyle(null);
@@ -223,8 +234,8 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
         origin: { y: 0.6 },
         colors: ["#F3E5AB", "#D4AF37", "#FFFFFF"],
       });
-    } catch {
-      setError("Couldn’t save your ornament. Please retry.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Couldn’t save your ornament. Please retry.");
     } finally {
       setSubmitting(false);
     }
@@ -335,7 +346,7 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
                 className="luxury-card gold-hairline rounded-3xl p-6 [overflow-wrap:anywhere]"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
-                  {roleForName(selected.author)}
+                  {staffMembers.find(person => person.id === selected.id)?.role ?? "Staff Member"}
                 </p>
                 <h3 className="mt-1 font-serif text-2xl font-semibold text-white">
                   {selected.author}
@@ -347,21 +358,42 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
             )}
           </AnimatePresence>
 
-          {member && (
+          {store && (
             <form onSubmit={handleHangOrnament} className="luxury-card rounded-3xl p-6 space-y-4">
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D4AF37]">
                 Personalise Your Ornament
               </p>
 
+              {member && <button type="button" disabled={submitting}
+                className="cursor-pointer text-sm text-[#F3E5AB] underline underline-offset-4"
+                onClick={() => {
+                  setAdding(!adding);
+                  setError("");
+                  setNote(null);
+                  setStyle(null);
+                }}>
+                {adding ? "Use my staff name" : "Name not listed? Add a name"}
+              </button>}
               <input
                 type="text"
-                value={member.name}
+                value={adding ? entered : member?.name}
                 aria-label="Your staff name"
-                readOnly
-                placeholder="Your Name"
-                maxLength={32}
+                readOnly={!adding}
+                required
+                disabled={submitting}
+                onChange={event => {
+                  setEntered(event.target.value);
+                  setError("");
+                }}
+                placeholder="Enter your name"
+                maxLength={40}
                 className="w-full rounded-xl border border-white/10 bg-black/45 px-4 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#D4AF37]/60"
               />
+              {adding && <p className="text-xs leading-5 text-[#F3E5AB]">
+                {taken ? "That staff name is already on the tree. Try adding your surname."
+                  : own ? "Staff Member · Edit this ornament in the browser where you added it."
+                  : "Staff Member · Your name and wish will be public. Use this browser to edit your ornament later."}
+              </p>}
 
               <input
                 type="text"
@@ -400,11 +432,11 @@ export function TeamChristmasTree({ member }: { member?: StaffMember }) {
 
               <button
                 type="submit"
-                disabled={!own || submitting}
+                disabled={submitting || taken || (!own && !name)}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#D4AF37]/60 bg-[#D4AF37]/20 px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F3E5AB] transition hover:bg-[#D4AF37]/30 disabled:opacity-45 cursor-pointer"
               >
                 <Plus className="h-4 w-4 text-[#D4AF37]" />
-                {submitting ? "Saving..." : "Save ornament"}
+                {submitting ? "Saving..." : own ? "Save ornament" : "Add ornament"}
               </button>
             </form>
           )}

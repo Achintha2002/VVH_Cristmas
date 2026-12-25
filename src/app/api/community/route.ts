@@ -1,5 +1,6 @@
 import { staffMembers, type StaffMember } from "@/data/team";
-import { partyDates, pollName, pollNameKey, voters, type PartyReply } from "@/data/party";
+import { partyDates, voters, type PartyReply } from "@/data/party";
+import { cleanName, nameKeyFor, validName } from "@/data/names";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { ConcurrentUpdate, readCommunity, writeCommunity } from "@/lib/communityStorage";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -50,6 +51,7 @@ type VoteOwner = {
 type StoredCommunity = Omit<CommunityStore, "availability" | "pinRecoveryAvailable" | "reservedNames"> & {
   availability: (PartyReply & VoteOwner)[];
   reservedPins?: VoteOwner[];
+  treeGuests?: { id: string; name: string; editToken: string }[];
   // Retain any prior activity poll on disk, separate from the date poll.
   ideas?: unknown[];
   votes?: unknown[];
@@ -96,11 +98,11 @@ function pollCodes(): Record<string, string> | null {
 
 function staffOrnaments(store: StoredCommunity): TreeOrnament[] {
   const styles = ["gold", "ruby", "emerald", "diamond"] as const;
-  return staffMembers.map(({ id, name }, index) => {
+  return [...staffMembers, ...(store.treeGuests ?? [])].map(({ id, name }, index) => {
     // Reuse earlier customisations only for an exact staff name, never a guest or seed entry.
-    const previous = store.staff.find(s => s.name.toLowerCase() === id);
+    const previous = index < staffMembers.length && store.staff.find(s => s.name.toLowerCase() === id);
     const saved = store.ornaments.find(o => o.id === id)
-      ?? store.ornaments.find(o => o.id === previous?.id);
+      ?? (previous ? store.ornaments.find(o => o.id === previous.id) : undefined);
     return {
       id, author: name, note: saved?.note ?? "", style: saved?.style ?? styles[index % styles.length],
       y: 27 + (index * 19) % 49, createdAt: saved?.createdAt,
@@ -149,7 +151,7 @@ export async function POST(req: NextRequest) {
   const result = writes.then(async () => {
     for (let n = 0; n < 10; n++) {
       try {
-        return await updateStore(body);
+        return await updateStore(body, req);
       } catch (error) {
         if (!(error instanceof ConcurrentUpdate)) break;
         await new Promise(resolve => setTimeout(resolve, Math.random() * 80));
@@ -161,7 +163,7 @@ export async function POST(req: NextRequest) {
   return result;
 }
 
-async function updateStore(body: Record<string, string>) {
+async function updateStore(body: Record<string, string>, req: NextRequest) {
   const original = await readCommunity();
   const store = parseStore(original);
   const save = (action = body.type) => writeCommunity(original, JSON.stringify(store), action);
@@ -171,14 +173,14 @@ async function updateStore(body: Record<string, string>) {
   if (body.type === "partyDates" || resetPin || deleting) {
     const clean = (value: unknown) => typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
     const reject = (error: string) => NextResponse.json({ error }, { status: 400 });
-    const entered = pollName(clean(body.name));
-    if (entered.length > 40 || !/^\p{L}[\p{L}\p{M}\p{N} .’'\u200c\u200d-]*$/u.test(entered)) {
+    const entered = cleanName(clean(body.name));
+    if (!validName(entered)) {
       return reject("Enter a name starting with a letter, up to 40 characters.");
     }
-    const nameKey = pollNameKey(entered);
-    const staffName = voters.find(v => pollNameKey(v) === nameKey);
-    const active = store.availability.find(v => pollNameKey(v.name) === nameKey);
-    const previous = active ?? store.reservedPins?.find(owner => pollNameKey(owner.name) === nameKey);
+    const nameKey = nameKeyFor(entered);
+    const staffName = voters.find(v => nameKeyFor(v) === nameKey);
+    const active = store.availability.find(v => nameKeyFor(v.name) === nameKey);
+    const previous = active ?? store.reservedPins?.find(owner => nameKeyFor(owner.name) === nameKey);
     if (body.newName === "yes" && (staffName || previous)) {
       return reject("That name is taken. Select it from the list or add your surname.");
     }
@@ -278,7 +280,27 @@ async function updateStore(body: Record<string, string>) {
   }
 
   if (body.type === "ornament") {
-    const ornament = staffOrnaments(store).find(o => o.id === body.memberId);
+    let id = body.memberId;
+    let editToken: string | undefined;
+    if (body.name !== undefined) {
+      const name = typeof body.name === "string" ? cleanName(body.name) : "";
+      if (!validName(name)) {
+        return NextResponse.json({ error: "Enter a name starting with a letter, up to 40 characters." }, { status: 400 });
+      }
+      const key = nameKeyFor(name);
+      if (staffOrnaments(store).some(o => nameKeyFor(o.author) === key)) {
+        return NextResponse.json({ error: "That name is already on the tree. Try adding your surname." }, { status: 409 });
+      }
+      id = "guest-" + randomBytes(12).toString("hex");
+      editToken = randomBytes(32).toString("hex");
+      store.treeGuests = [...(store.treeGuests ?? []), { id, name, editToken }];
+    } else {
+      const guest = store.treeGuests?.find(g => g.id === id);
+      if (guest && req.cookies.get(guest.id)?.value !== guest.editToken) {
+        return NextResponse.json({ error: "Edit this ornament in the browser where you added it." }, { status: 403 });
+      }
+    }
+    const ornament = staffOrnaments(store).find(o => o.id === id);
     if (!ornament) {
       return NextResponse.json({ error: "Unknown staff ornament." }, { status: 400 });
     }
@@ -291,7 +313,14 @@ async function updateStore(body: Record<string, string>) {
       { ...ornament, note, style, createdAt: ornament.createdAt ?? new Date().toISOString() },
     ];
     await save();
-    return NextResponse.json({ ok: true, store: snapshot(store) });
+    const response = NextResponse.json({ ok: true, store: snapshot(store) });
+    if (editToken) {
+      response.cookies.set(id, editToken, {
+        httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production",
+        path: "/api/community", maxAge: 60 * 60 * 24 * 365,
+      });
+    }
+    return response;
   }
 
   if (body.type === "cheers") {

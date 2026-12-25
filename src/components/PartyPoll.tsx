@@ -4,7 +4,8 @@ import { useInView } from "framer-motion";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Check, CircleCheck, FileText, Trash2, Users, X } from "lucide-react";
-import { partyDates, partyMonths, pollName, pollNameKey, summarizeParty, voters } from "@/data/party";
+import { partyDates, partyMonths, summarizeParty, voters } from "@/data/party";
+import { cleanName, nameKeyFor } from "@/data/names";
 import { suggestedVoter } from "@/data/team";
 import { postCommunity, useCommunity } from "./Community";
 
@@ -20,8 +21,8 @@ export function PartyPoll({ memberName }: { memberName: string | null }) {
   const [selection, setSelection] = useState(() => suggestedVoter(memberName ?? ""));
   const [customName, setCustomName] = useState("");
   const adding = selection === "+";
-  const name = adding ? pollName(customName) : selection;
-  const duplicate = adding && names.some(n => pollNameKey(n) === pollNameKey(name));
+  const name = adding ? cleanName(customName) : selection;
+  const duplicate = adding && names.some(n => nameKeyFor(n) === nameKeyFor(name));
   const mine = replies.find(r => r.name === selection);
   const [pin, setPin] = useState("");
   const [confirmation, setConfirmation] = useState("");
