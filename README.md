@@ -1,78 +1,63 @@
 # VVH Christmas 2026
 
-## Development
+## Supabase and Vercel
 
-Run `npm ci`, then `node scripts/poll-codes.mjs` once and `npm run dev`.
-The code generator leaves existing codes in place. Development uses the ignored
-`data/community.json` and keeps the previous version in `data/community.json.bak`
-when no Redis credentials are set. Run `npm run lint` and `npm run build` before release.
+1. Create a dedicated project in [Supabase](https://supabase.com/dashboard). Store the database password in a password manager.
+2. Run [supabase/community.sql](supabase/community.sql) in the SQL Editor. This creates the private tables, history trigger and backup view. Running it again preserves existing votes. Keep `vvh_private` outside the exposed Data API schemas.
+3. Open **Connect** and copy the [Transaction pooler](https://supabase.com/docs/guides/database/connecting-to-postgres) URI on port 6543. Replace the password placeholder with the URL-encoded database password. Keep the project suffix in the username. The app uses verified TLS and disables prepared statements for transaction pooling.
+4. Set these **server-only** variables in Vercel Production, then redeploy.
 
-## Vercel deployment
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_DATABASE_URL` | Transaction pooler URI from step 3 |
+| `POLL_CODES` | The JSON object in .env.local, including braces but excluding the outer single quotes |
 
-1. Check [Vercel Hobby usage terms](https://vercel.com/legal/terms) for this project.
-2. Import this Git repository in Vercel. Connect an [Upstash Redis](https://vercel.com/marketplace/upstash) free database to the project. Use the REST URL and **write** token. Supported variable pairs are `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Set them in Production. Keep Vercel system variables enabled so preview and production keys stay separate.
-3. In Project Settings → Environment Variables add `POLL_CODES` to Production. Copy only the JSON object from the generated .env.local line, from the opening brace to the closing brace. Exclude the single quotes. Keep all three settings server-only. Never commit .env.local, expose it through NEXT_PUBLIC variables or share the complete list with staff. Use separate credentials and dummy codes for previews.
-4. Redeploy. Check /api/community for HTTP 200 and votingReady true. Production needs Redis even when running npm start locally. Without storage, the API returns 503. The default production poll starts empty. Nothing uploads local data automatically.
-5. Send each person only their own private code through a trusted channel. They use it to create their six-digit PIN or to choose a new PIN via **Forgot PIN?**. The entered display name only suggests a voter. Keep the private code for recovery. The poll, notes and report are visible to anyone with the site link. Share the site accordingly.
-6. Test with a real participant, reopen the poll and check the report. The active page refreshes team data every 15 seconds. The report stays fixed until Refresh. Monitor usage in Vercel and Upstash.
+Never use a NEXT_PUBLIC prefix. Keep these values out of chat, screenshots and Git.
+Use Vercel system variables to distinguish preview and production. Use a separate database and dummy codes for previews.
+Check [Vercel Hobby terms](https://vercel.com/legal/terms) for eligibility.
+
+5. Check that `/api/community` returns HTTP 200 and `votingReady` is true. Verify a saved vote by reopening the poll and refreshing the report. The page checks for changes every 15 seconds. The report stays fixed until Refresh.
+6. Give each voter only their private code through a trusted channel. It is required for the first vote and **Forgot PIN?**. PIN reset leaves the saved dates and note unchanged. The display name only suggests a voter. Anyone with the site link can view the names, responses, notes and report.
+
+## Local development
+
+Run `npm ci`, then `node scripts/poll-codes.mjs` once and `npm run dev`. Existing codes are preserved.
+Without a database URL, development uses the ignored data/community.json and saves the previous version in data/community.json.bak.
+With a database URL, development uses a separate development row. Production builds require Supabase at runtime and show a storage error if disconnected.
+No local or prior cloud records are uploaded automatically. To initialise an empty production database with your reviewed local data, use the seed command below with data/community.json as its input.
 
 ## Backups and recovery
 
-Production keeps the last 30 successful community snapshots in the Redis list
-`vvh:{christmas-2026-production}:community:history`. A separate list ending in
-`:votes` keeps the last 30 vote snapshots, even during heavy activity elsewhere.
-These snapshots contain the full state including PIN hashes. Index 0 is newest.
-This history is in the same database. For an independent copy use the following
-commands on a trusted machine with the production Redis REST credentials in
-.env.local. Use Node 22 or later and a fresh filename for every export.
+The production row in vvh_private.community is named `christmas-2026-production`.
+The history table retains the latest 30 changes plus the last 30 vote changes, sharing overlapping snapshots. Failed PIN attempts do not consume history slots.
+Snapshots contain PIN hashes and staff data. Store them privately. Production export and seed commands target the production row even on a development machine.
+Use Node 22 or later with the appropriate SUPABASE_DATABASE_URL in .env.local.
 
 ```sh
-mkdir -p data
 node --env-file=.env.local scripts/community-backup.mjs export data/community.json.backup1
-# Export a previous state by history index
+# History position 0 is newest
 node --env-file=.env.local scripts/community-backup.mjs export data/community.json.backup2 1
 ```
 
-Keep the files and private codes securely outside the deployment. To initialise
-an **empty** production database from a verified export, point .env.local at
-that database and run the following. Existing production data cannot be overwritten
-by this command. For initial migration of the development file use data/community.json
-as the input instead. Check the contents before uploading staff information.
+To recover, create an empty Supabase project, run community.sql and point .env.local at that project. Use the following command with your chosen snapshot. Existing data cannot be overwritten.
 
 ```sh
 node --env-file=.env.local scripts/community-backup.mjs seed data/community.json.backup1
 ```
 
-For recovery into a new database, update Vercel credentials and redeploy after
-checking the restored data. Keep the original POLL_CODES. A restored snapshot
-uses the PINs in effect at that time.
+Verify the restored data before changing Vercel credentials. Keep the original POLL_CODES.
+Restored votes use the PINs saved at the time of the snapshot.
 
-### Scheduled local backup on macOS
+## Scheduled Mac backup
 
-After the first production vote or wish, run `npm run backup:install` on the
-organiser's Mac. The first run creates a blank private configuration and stops.
-Open it with the following command.
+1. After the first production save, run [supabase/backup-role.sql](supabase/backup-role.sql) in the SQL Editor. Save the returned password privately. Running this optional script again rotates the backup password.
+2. Run `npm run backup:install` to create a blank configuration on the first run. Open it using the command below.
 
 ```sh
-open -e "$HOME/Library/Application Support/VVH Christmas Backup/.env.backup.local"
+open -e "$HOME/Library/Application Support/VVH Christmas Backup/.env.supabase-backup.local"
 ```
 
-Fill in the production Upstash REST URL and **read-only** REST token. Use
-`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_READ_ONLY_TOKEN`. Never
-put a write token or voting codes in this file. Run `npm run backup:install`
-again. Installation requires a successful initial backup. It copies the script
-outside the repository, so pulling future changes does not modify the job.
+3. Set `SUPABASE_BACKUP_URL` using the transaction pooler URI with the username changed from `postgres.PROJECT_REF` to `vvh_christmas_backup.PROJECT_REF` and the password replaced with the backup password. Never put the main database password or voting codes in this file.
+4. Run `npm run backup:install` again. The schedule is installed only after a successful snapshot. Stop an older installed schedule with `npm run backup:stop` before reinstalling.
 
-The login agent runs at 00:17, 06:17, 12:17 and 18:17 Mac local time. Keep the Mac
-logged in and online for backups. Check the newest file in
-`~/Library/Application Support/VVH Christmas Backup/data/` and check
-`errors.log` in its parent directory if snapshots stop. These local files contain
-names, notes and PIN hashes in plain JSON. They are readable only by the owner
-by default. Keep the Mac protected, use disk encryption, and periodically archive
-or remove old copies. No local copy expires automatically.
-
-Run `npm run backup:stop` to stop the schedule. This leaves the snapshots and
-configuration on disk. To recover, copy the chosen snapshot to a new file
-named `data/community.json.recovery` in this project. Follow the empty database
-seed instructions above with this filename and a new database's write credentials.
-Keep the original voting codes. Verify the restored report before switching Vercel.
+The login agent runs at 00:17, 06:17, 12:17 and 18:17 Mac local time. Keep the Mac logged in and online. Check the newest file in `~/Library/Application Support/VVH Christmas Backup/data/` and the parent directory's errors.log. Files are plain JSON with owner-only permissions. Protect the Mac and archive or remove old copies periodically. They do not expire automatically. Stopping the job preserves the saved files. To restore, copy a snapshot into the project's data folder under a fresh community.json.* filename and use the seed procedure above.
